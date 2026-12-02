@@ -20,6 +20,8 @@ insert into doctor.executions (id, tenant_id, integration_id, status, first_even
   ('00000000-0000-4000-8000-0000004702b1', '00000000-0000-4000-8000-0000004700b1', '00000000-0000-4000-8000-0000004701b1', 'failed', (date_trunc('second', now()) - interval '1 hour'), (date_trunc('second', now()) - interval '1 hour'), '{}', null);
 insert into doctor.raw_log_objects (id, tenant_id, storage_path, sha256, size_bytes, source, expires_at) values
   ('00000000-0000-4000-8000-0000004705a1', '00000000-0000-4000-8000-0000004700a1', '00000000-0000-4000-8000-0000004700a1/raw/1.json', repeat('a', 64), 10, 'api', now() + interval '36 hours');
+-- O banco novo não tem partições de Eventos: cria a do instante usado (como os testes 24 e 25).
+select doctor.ensure_event_partition((date_trunc('second', now()) - interval '1 hour')::date);
 insert into doctor.events (id, tenant_id, integration_id, execution_ref, timestamp, schema_version, source, operation, severity, dedup_key, raw_log_object_id) values
   ('00000000-0000-4000-8000-0000004706a1', '00000000-0000-4000-8000-0000004700a1', '00000000-0000-4000-8000-0000004701a1', '00000000-0000-4000-8000-0000004702a1', (date_trunc('second', now()) - interval '1 hour'), '1.0', '{"system": "sap"}', 'send', 'INFO', 'k1', '00000000-0000-4000-8000-0000004705a1'),
   ('00000000-0000-4000-8000-0000004706a2', '00000000-0000-4000-8000-0000004700a1', '00000000-0000-4000-8000-0000004701a1', '00000000-0000-4000-8000-0000004702a1', (date_trunc('second', now()) - interval '1 hour') + interval '5 seconds', '1.0', '{"system": "salesforce"}', 'receive', 'ERROR', 'k2', null),
