@@ -15,20 +15,20 @@ insert into doctor.integrations (id, tenant_id, name, environment, source_system
   ('00000000-0000-4000-8000-0000004701a1', '00000000-0000-4000-8000-0000004700a1', 'Pedidos', 'prd', 'sap', 'salesforce'),
   ('00000000-0000-4000-8000-0000004701b1', '00000000-0000-4000-8000-0000004700b1', 'Notas', 'prd', 'sap', 'gcp');
 insert into doctor.executions (id, tenant_id, integration_id, status, first_event_at, last_event_at, correlation_keys, merged_into) values
-  ('00000000-0000-4000-8000-0000004702a1', '00000000-0000-4000-8000-0000004700a1', '00000000-0000-4000-8000-0000004701a1', 'failed', '2026-11-10T10:00:00Z', '2026-11-10T10:00:05Z', '{"execution_id": ["e1"]}', null),
-  ('00000000-0000-4000-8000-0000004702a2', '00000000-0000-4000-8000-0000004700a1', '00000000-0000-4000-8000-0000004701a1', 'failed', '2026-11-10T10:00:01Z', '2026-11-10T10:00:01Z', '{}', '00000000-0000-4000-8000-0000004702a1'),
-  ('00000000-0000-4000-8000-0000004702b1', '00000000-0000-4000-8000-0000004700b1', '00000000-0000-4000-8000-0000004701b1', 'failed', '2026-11-10T10:00:00Z', '2026-11-10T10:00:00Z', '{}', null);
+  ('00000000-0000-4000-8000-0000004702a1', '00000000-0000-4000-8000-0000004700a1', '00000000-0000-4000-8000-0000004701a1', 'failed', (date_trunc('second', now()) - interval '1 hour'), (date_trunc('second', now()) - interval '1 hour') + interval '5 seconds', '{"execution_id": ["e1"]}', null),
+  ('00000000-0000-4000-8000-0000004702a2', '00000000-0000-4000-8000-0000004700a1', '00000000-0000-4000-8000-0000004701a1', 'failed', (date_trunc('second', now()) - interval '1 hour') + interval '1 second', (date_trunc('second', now()) - interval '1 hour') + interval '1 second', '{}', '00000000-0000-4000-8000-0000004702a1'),
+  ('00000000-0000-4000-8000-0000004702b1', '00000000-0000-4000-8000-0000004700b1', '00000000-0000-4000-8000-0000004701b1', 'failed', (date_trunc('second', now()) - interval '1 hour'), (date_trunc('second', now()) - interval '1 hour'), '{}', null);
 insert into doctor.raw_log_objects (id, tenant_id, storage_path, sha256, size_bytes, source, expires_at) values
   ('00000000-0000-4000-8000-0000004705a1', '00000000-0000-4000-8000-0000004700a1', '00000000-0000-4000-8000-0000004700a1/raw/1.json', repeat('a', 64), 10, 'api', now() + interval '36 hours');
 insert into doctor.events (id, tenant_id, integration_id, execution_ref, timestamp, schema_version, source, operation, severity, dedup_key, raw_log_object_id) values
-  ('00000000-0000-4000-8000-0000004706a1', '00000000-0000-4000-8000-0000004700a1', '00000000-0000-4000-8000-0000004701a1', '00000000-0000-4000-8000-0000004702a1', '2026-11-10T10:00:00Z', '1.0', '{"system": "sap"}', 'send', 'INFO', 'k1', '00000000-0000-4000-8000-0000004705a1'),
-  ('00000000-0000-4000-8000-0000004706a2', '00000000-0000-4000-8000-0000004700a1', '00000000-0000-4000-8000-0000004701a1', '00000000-0000-4000-8000-0000004702a1', '2026-11-10T10:00:05Z', '1.0', '{"system": "salesforce"}', 'receive', 'ERROR', 'k2', null),
-  ('00000000-0000-4000-8000-0000004706b1', '00000000-0000-4000-8000-0000004700b1', '00000000-0000-4000-8000-0000004701b1', '00000000-0000-4000-8000-0000004702b1', '2026-11-10T10:00:00Z', '1.0', '{"system": "sap"}', 'send', 'ERROR', 'k3', null);
+  ('00000000-0000-4000-8000-0000004706a1', '00000000-0000-4000-8000-0000004700a1', '00000000-0000-4000-8000-0000004701a1', '00000000-0000-4000-8000-0000004702a1', (date_trunc('second', now()) - interval '1 hour'), '1.0', '{"system": "sap"}', 'send', 'INFO', 'k1', '00000000-0000-4000-8000-0000004705a1'),
+  ('00000000-0000-4000-8000-0000004706a2', '00000000-0000-4000-8000-0000004700a1', '00000000-0000-4000-8000-0000004701a1', '00000000-0000-4000-8000-0000004702a1', (date_trunc('second', now()) - interval '1 hour') + interval '5 seconds', '1.0', '{"system": "salesforce"}', 'receive', 'ERROR', 'k2', null),
+  ('00000000-0000-4000-8000-0000004706b1', '00000000-0000-4000-8000-0000004700b1', '00000000-0000-4000-8000-0000004701b1', '00000000-0000-4000-8000-0000004702b1', (date_trunc('second', now()) - interval '1 hour'), '1.0', '{"system": "sap"}', 'send', 'ERROR', 'k3', null);
 insert into doctor.rule_matches (id, tenant_id, execution_id, rule_code, rule_version, matched_event_ids) values
   ('00000000-0000-4000-8000-0000004707a1', '00000000-0000-4000-8000-0000004700a1', '00000000-0000-4000-8000-0000004702a1', 'INT-001', '2026.10.1', array['00000000-0000-4000-8000-0000004706a2']::uuid[]);
 insert into doctor.incidents (id, tenant_id, integration_id, title, category, severity, status, rule_code, rule_version, first_seen_at, last_seen_at, execution_count) values
-  ('00000000-0000-4000-8000-0000004703a1', '00000000-0000-4000-8000-0000004700a1', '00000000-0000-4000-8000-0000004701a1', 'Token expirado', 'AUTH', 'high', 'open', 'INT-001', '2026.10.1', '2026-11-10T10:00:00Z', '2026-11-10T10:00:05Z', 1),
-  ('00000000-0000-4000-8000-0000004703b1', '00000000-0000-4000-8000-0000004700b1', '00000000-0000-4000-8000-0000004701b1', 'Outro', 'AUTH', 'high', 'open', 'INT-001', '2026.10.1', '2026-11-10T10:00:00Z', '2026-11-10T10:00:00Z', 1);
+  ('00000000-0000-4000-8000-0000004703a1', '00000000-0000-4000-8000-0000004700a1', '00000000-0000-4000-8000-0000004701a1', 'Token expirado', 'AUTH', 'high', 'open', 'INT-001', '2026.10.1', (date_trunc('second', now()) - interval '1 hour'), (date_trunc('second', now()) - interval '1 hour') + interval '5 seconds', 1),
+  ('00000000-0000-4000-8000-0000004703b1', '00000000-0000-4000-8000-0000004700b1', '00000000-0000-4000-8000-0000004701b1', 'Outro', 'AUTH', 'high', 'open', 'INT-001', '2026.10.1', (date_trunc('second', now()) - interval '1 hour'), (date_trunc('second', now()) - interval '1 hour'), 1);
 insert into doctor.incident_executions (tenant_id, incident_id, execution_id) values
   ('00000000-0000-4000-8000-0000004700a1', '00000000-0000-4000-8000-0000004703a1', '00000000-0000-4000-8000-0000004702a1');
 insert into doctor.incident_comments (tenant_id, incident_id, author_id, body_md) values
@@ -88,7 +88,7 @@ select is(
 );
 select is(
   (doctor_read.incident('00000000-0000-4000-8000-0000004703a1') -> 'details' -> '00000000-0000-4000-8000-0000004708a2' -> 'evidence' -> 0 ->> 'event_timestamp')::timestamptz,
-  '2026-11-10T10:00:05Z'::timestamptz, 'diagnóstico: com o instante do Evento'
+  (date_trunc('second', now()) - interval '1 hour') + interval '5 seconds', 'diagnóstico: com o instante do Evento'
 );
 select is(doctor_read.incident('00000000-0000-4000-8000-0000004703b1'), null, 'incidente: de outra Organização, nulo');
 
@@ -112,7 +112,7 @@ update doctor.memberships set role = 'analyst' where user_id = '00000000-0000-40
 select tests.authenticate_as('00000000-0000-4000-8000-00000047a001', '00000000-0000-4000-8000-0000004700a1', 'analyst');
 select is(doctor_read.event('00000000-0000-4000-8000-0000004706a1') -> 'raw_log' ->> 'retention_days_left', '2', 'evento: o Log bruto e a retenção');
 select ok(not (doctor_read.event('00000000-0000-4000-8000-0000004706a1') -> 'raw_log' ? 'storage_path'), 'evento: sem o caminho no Storage');
-select is(doctor_read.event('00000000-0000-4000-8000-0000004706a1', at => '2026-11-10T10:00:00Z') ->> 'operation', 'send', 'evento: pelo instante');
+select is(doctor_read.event('00000000-0000-4000-8000-0000004706a1', at => (date_trunc('second', now()) - interval '1 hour')) ->> 'operation', 'send', 'evento: pelo instante');
 
 select tests.clear_authentication();
 select is(has_function_privilege('anon', 'doctor_read.incident(uuid, integer, boolean)', 'execute'), false, 'anon não lê');
