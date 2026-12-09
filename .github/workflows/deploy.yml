@@ -7,7 +7,7 @@
 #
 # Needs two secrets in this repository (Settings → Secrets and variables →
 # Actions):
-#   SUPABASE_ACCESS_TOKEN  Supabase personal token (supabase.com/dashboard/account/tokens)
+#   SUPABASE_ACCESS_TOKEN  Supabase personal token (https://supabase.com/dashboard/account/tokens)
 #   SUPABASE_DB_PASSWORD   Postgres password of the project (Project Settings → Database)
 #
 # This repository is the CLI's own `supabase/` folder, so the checkout goes into

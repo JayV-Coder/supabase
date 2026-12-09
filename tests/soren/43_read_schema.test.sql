@@ -25,7 +25,7 @@ insert into soren.incidents (id, tenant_id, integration_id, title, category, sev
   ('00000000-0000-4000-8000-0000004302a1', '00000000-0000-4000-8000-0000004300a1', '00000000-0000-4000-8000-0000004301a1',
    'Token expirado', 'auth', 'critical', 'open', 'INT-001', '2026.10.1', now() - interval '3 hours', now() - interval '1 hour', 2, null, null),
   ('00000000-0000-4000-8000-0000004302a2', '00000000-0000-4000-8000-0000004300a1', '00000000-0000-4000-8000-0000004301a1',
-   'Campo obrigatório', 'mapping', 'medium', 'resolved', 'INT-002', '2026.10.1', now() - interval '5 hours', now() - interval '4 hours', 1,
+   'Required field', 'mapping', 'medium', 'resolved', 'INT-002', '2026.10.1', now() - interval '5 hours', now() - interval '4 hours', 1,
    now() - interval '4 hours', 'Mapeamento corrigido'),
   ('00000000-0000-4000-8000-0000004302b1', '00000000-0000-4000-8000-0000004300b1', '00000000-0000-4000-8000-0000004301b1',
    'Timeout do GCP', 'timeout', 'high', 'open', 'INT-002', '2026.10.1', now() - interval '2 hours', now() - interval '30 minutes', 9, null, null);
@@ -46,25 +46,25 @@ select is(soren_read.me() ->> 'active_tenant_id', '00000000-0000-4000-8000-00000
 select is(soren_read.me() ->> 'active_role', 'owner', 'me: active Role of the JWT');
 select is(jsonb_array_length(soren_read.me() -> 'organizations'), 1, 'me: only the Organizations with a membership');
 select is(soren_read.me() -> 'organizations' -> 0 ->> 'role', 'owner', 'me: Role in each Organization');
-select is(jsonb_typeof(soren_read.me() -> 'available_organizations'), 'array', 'me: disponíveis do Soren');
+select is(jsonb_typeof(soren_read.me() -> 'available_organizations'), 'array', 'me: available in Soren');
 
 -- Dashboard
 select is((soren_read.dashboard('24h') -> 'executions' ->> 'value')::int, 10, 'dashboard: Executions of the period, only its own Organization');
-select is((soren_read.dashboard('24h') -> 'executions' ->> 'previous')::int, 5, 'painel: período anterior');
-select is((soren_read.dashboard('24h') -> 'error_rate' ->> 'value')::numeric, 0.2, 'painel: taxa de erro');
-select is((soren_read.dashboard('24h') ->> 'open_incidents')::int, 1, 'painel: Incidentes abertos');
+select is((soren_read.dashboard('24h') -> 'executions' ->> 'previous')::int, 5, 'dashboard: previous period');
+select is((soren_read.dashboard('24h') -> 'error_rate' ->> 'value')::numeric, 0.2, 'dashboard: error rate');
+select is((soren_read.dashboard('24h') ->> 'open_incidents')::int, 1, 'dashboard: open Incidents');
 select is(soren_read.dashboard('24h') -> 'critical_incident' ->> 'title', 'Token expirado', 'dashboard: critical Incident');
-select is(soren_read.dashboard('24h') -> 'failures_by_category' -> 0 ->> 'category', 'auth', 'painel: falhas por categoria');
-select is(jsonb_array_length(soren_read.dashboard('24h') -> 'failures'), 25, 'painel: série de 24 h com as horas vazias');
-select throws_ok($$select soren_read.dashboard('1y')$$, '22023', null, 'painel: período inválido é recusado');
+select is(soren_read.dashboard('24h') -> 'failures_by_category' -> 0 ->> 'category', 'auth', 'dashboard: failures by category');
+select is(jsonb_array_length(soren_read.dashboard('24h') -> 'failures'), 25, 'dashboard: 24 h series with the empty hours');
+select throws_ok($$select soren_read.dashboard('1y')$$, '22023', null, 'dashboard: an invalid period is refused');
 
 -- Incidents
 select is(jsonb_array_length(soren_read.incidents() -> 'items'), 2, 'incidents: only its own Organization');
 select is((soren_read.incidents() -> 'counts' ->> 'open')::int, 1, 'incidentes: contagem por status');
-select is(soren_read.incidents(status => array['resolved']) -> 'items' -> 0 ->> 'title', 'Campo obrigatório', 'incidentes: filtro de status');
+select is(soren_read.incidents(status => array['resolved']) -> 'items' -> 0 ->> 'title', 'Required field', 'incidents: status filter');
 select throws_ok(
   $$select soren_read.incidents(cursor_id => '00000000-0000-4000-8000-000000000001')$$, 'DR111', null,
-  'incidentes: cursor pela metade é recusado'
+  'incidents: a half cursor is refused'
 );
 select ok(
   soren_read.incidents(lim => 1) -> 'next_cursor' is not null
@@ -73,7 +73,7 @@ select ok(
     cursor_at => (soren_read.incidents(lim => 1) -> 'next_cursor' ->> 'at')::timestamptz,
     cursor_id => (soren_read.incidents(lim => 1) -> 'next_cursor' ->> 'id')::uuid
   ) -> 'items') = 1,
-  'incidentes: página seguinte pelo cursor'
+  'incidents: next page through the cursor'
 );
 
 -- Membership removed: the JWT still carries the Organization, but nothing is read (neither by RLS nor by Realtime).

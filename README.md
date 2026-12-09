@@ -52,3 +52,40 @@ Postgres with the migrations applied from zero. `tests/soren/` covers the schema
 multi-tenant isolation (matrix per table and per Role), the raw log Storage and
 the `soren_read` reads; `tests/helpers/tenancy.psql` creates the accounts, the
 Organizations and the test JWT claims.
+
+## English rule
+
+Everything in this repository is in English: code, comments, test descriptions,
+documentation, file and folder names, workflow and job names. Only the i18n
+files stay in pt-BR and en.
+
+`scripts/check-english.mjs` is the team gate (#137): it reads the lines a pull
+request adds and fails on Portuguese in a comment, a string, an identifier, a
+document or a path. It is a copy of the site repository version, the team
+standard (`Soren-Team/site`, `scripts/check-english.mjs`, branch
+`chore/english-only` until that PR merges). To refresh the copy:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Soren-Team/site/main/scripts/check-english.mjs \
+  -o scripts/check-english.mjs
+```
+
+Local use:
+
+```bash
+node scripts/check-english.mjs                       # the lines of this branch
+node scripts/check-english.mjs --base origin/main     # against another base
+node scripts/check-english.mjs --all                  # the whole tree
+```
+
+Two things are data, not code, and stay in Portuguese:
+
+- the text the database returns to the user: `raise exception` messages,
+  `COMMENT ON` descriptions and the seeded rows (the 12 rules). The API hands
+  those straight to the site, which shows them;
+- fixture values inside a test.
+
+`--all` in this repository therefore always reports about 250 findings, all of
+them in the baseline. The gate in CI is the diff only, so the debt already there
+does not stop anyone; a line that must carry Portuguese text can opt out with the
+`english-ok` marker.

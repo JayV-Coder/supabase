@@ -19,10 +19,10 @@ select tests.add_member('00000000-0000-4000-8000-0000000000aa', '00000000-0000-4
 select tests.authenticate_as(
   '00000000-0000-4000-8000-0000000000a1', '00000000-0000-4000-8000-0000000000aa', 'analyst'
 );
-select is(soren.current_tenant_id(), '00000000-0000-4000-8000-0000000000aa'::uuid, 'lê tenant_id do JWT');
-select is(soren.current_tenant_role(), 'analyst', 'lê tenant_role do JWT');
+select is(soren.current_tenant_id(), '00000000-0000-4000-8000-0000000000aa'::uuid, 'reads tenant_id from the JWT');
+select is(soren.current_tenant_role(), 'analyst', 'reads tenant_role from the JWT');
 select is(soren.has_role('owner', 'admin'), false, 'analyst is not owner/admin');
-select is(soren.has_role('analyst', 'viewer'), true, 'analyst está na lista');
+select is(soren.has_role('analyst', 'viewer'), true, 'analyst is in the list');
 
 select * from finish();
 rollback;
