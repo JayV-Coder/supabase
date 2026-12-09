@@ -66,7 +66,16 @@ jobs:
             echo "::warning::Sem acesso ao projeto $project com os segredos deste repositório: simulação do db push pulada."
             exit 0
           fi
-          supabase db push --linked --dry-run
+          # A senha do banco e o token do CLI são segredos separados: um pode
+          # valer e o outro não. Falha de autenticação vira aviso; erro de
+          # migration (ordem, carimbo) continua reprovando.
+          out=$(supabase db push --linked --dry-run 2>&1) && { echo "$out"; exit 0; }
+          echo "$out"
+          if echo "$out" | grep -qiE 'password authentication failed|28P01|authentication failed|invalid access token'; then
+            echo "::warning::A senha do banco não abre o projeto $project: simulação do db push pulada.\\nAtualize o segredo SUPABASE_DB_PASSWORD para o projeto novo."
+            exit 0
+          fi
+          exit 1
 
   tests:
     name: Testes pgTAP
