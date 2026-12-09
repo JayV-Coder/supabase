@@ -8,8 +8,9 @@ O banco do projeto `exvsozyemolrjbjetqww`, dividido pelos apps:
 | `coder`  | app jayv-coder                  | `migrations/<versão>_<nome>.sql`  | `tests/*.test.sql` |
 | `doctor` | Integration AI Doctor (jayv-doctor) | `migrations/<versão>_doctor_<nome>.sql` | `tests/doctor/` |
 
-- **Merge na `main` é deploy:** o workflow `Deploy` roda `supabase db push` no projeto e publica
-  as Edge Functions. O PR mostra antes, no `Conferir migrations`, o que o merge vai aplicar.
+- **Deploy é manual:** o workflow `Deploy` (aba Actions → Run workflow) roda `supabase db push` no
+  projeto e publica as Edge Functions. Push na `main` não publica nada. O PR mostra antes, no
+  `Conferir migrations`, o que o deploy vai aplicar.
 - Migração do Doctor tem `_doctor_` logo depois da versão (`^[0-9]+_doctor_`). O deploy deixa
   essas de fora do `db push`: quem as aplica é o `scripts/apply-doctor-migrations.py` do
   jayv-doctor, que as registra em `doctor.schema_migrations`. Só elas mexem no schema `doctor`

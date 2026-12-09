@@ -1,15 +1,20 @@
-# Confere as migrations de um PR antes do merge, para o deploy do main não
-# quebrar depois:
-#   - dois arquivos com o mesmo carimbo de data (threads em paralelo) são
-#     rejeitados pelo `db push`;
-#   - `db push --dry-run` contra o projeto mostra o que o merge vai aplicar e
-#     falha se uma migration nova ficou com data anterior à última já aplicada;
-#   - os testes pgTAP de `tests/` rodam num Postgres local com todas as
-#     migrations aplicadas do zero.
+# Checks the migrations of a PR before the merge, so the deploy of main does not
+# break later:
+#   - two files with the same timestamp (parallel threads) are rejected by
+#     `db push`;
+#   - `db push --dry-run` against the project shows what the merge would apply
+#     and fails if a new migration sits before the last applied one;
+#   - the pgTAP tests in `tests/` run on a local Postgres with every migration
+#     applied from zero.
 #
-# Usa os mesmos segredos do deploy; sem eles (PR de fork), só a primeira
-# conferência roda.
-name: Conferir migrations
+# This workflow writes nothing to any project: `db push` is `--dry-run` (it only
+# prints the plan) and the tests run on the runner's local database. `link`
+# keeps the link only inside the runner workspace. Publishing is the `Deploy`
+# workflow, only when someone triggers it by hand.
+#
+# It uses the same secrets as the deploy; without them (a fork PR), only the
+# first check runs.
+name: Check migrations
 
 on:
   pull_request:
@@ -35,18 +40,19 @@ jobs:
         with:
           path: supabase
 
-      - name: Carimbos de data únicos
+      - name: Unique timestamps
         run: |
           dup=$(ls supabase/migrations | cut -d_ -f1 | sort | uniq -d)
           if [ -n "$dup" ]; then
-            echo "::error::Migrations com o mesmo carimbo de data: $dup"
+            echo "::error::Migrations with the same timestamp: $dup"
             exit 1
           fi
 
-      # Migration do Doctor é a que tem `_doctor_` logo depois do carimbo: só ela
-      # mexe no schema `doctor`, e é ela que o deploy deixa fora do `db push`. Uma
-      # que mexe no schema sem ter o nome iria para o `db push`.
-      - name: Nomes das migrations do Doctor
+      # A Doctor migration is the one with `_doctor_` right after the timestamp:
+      # only it touches the `doctor` schema, and the deploy keeps it out of
+      # `db push`. One that touches the schema without that name would go to
+      # `db push`.
+      - name: Doctor migration names
         run: |
           bad=""
           for file in supabase/migrations/*.sql; do
@@ -57,31 +63,45 @@ jobs:
             fi
           done
           if [ -n "$bad" ]; then
-            echo "::error::Mexem no schema doctor sem o nome <carimbo>_doctor_<nome>.sql:$bad"
+            echo "::error::Touch the doctor schema without the <timestamp>_doctor_<name>.sql name:$bad"
             exit 1
           fi
 
-      # Baixa a CLI direto do release, sem ação de terceiros.
-      - name: Instalar a Supabase CLI
+      # Downloads the CLI straight from the release, with no third-party action.
+      - name: Install the Supabase CLI
         if: env.SUPABASE_ACCESS_TOKEN != ''
         run: |
           curl -fsSL "https://github.com/supabase/cli/releases/download/v${SUPABASE_CLI_VERSION}/supabase_linux_amd64.tar.gz" \
             | sudo tar -xz -C /usr/local/bin supabase supabase-go
           supabase --version
 
-      # Igual ao deploy: as migrations do Doctor não passam pelo `db push`.
-      - name: Simular o deploy
+      # Same as the deploy: the Doctor migrations do not go through `db push`.
+      # `--dry-run`: only lists what the merge would apply. Writes nothing.
+      # A secret with no access to the project (a token from the old project, for
+      # instance) becomes a warning, not a red PR: checking the plan is useful,
+      # blocking is not.
+      - name: Simulate the deploy
         if: env.SUPABASE_ACCESS_TOKEN != ''
         run: |
+          project=$(sed -n 's/^project_id *= *"\(.*\)"/\1/p' supabase/config.toml)
           mkdir -p "$RUNNER_TEMP/doctor-migrations"
           for file in supabase/migrations/*.sql; do
             if basename "$file" | grep -qE '^[0-9]+_doctor_'; then mv "$file" "$RUNNER_TEMP/doctor-migrations/"; fi
           done
-          supabase link --project-ref "$(sed -n 's/^project_id *= *"\(.*\)"/\1/p' supabase/config.toml)"
-          supabase db push --linked --dry-run
+          if ! supabase link --project-ref "$project"; then
+            echo "::warning::No access to project $project with this repository's secrets: db push simulation skipped."
+            exit 0
+          fi
+          out=$(supabase db push --linked --dry-run 2>&1) && { echo "$out"; exit 0; }
+          echo "$out"
+          if echo "$out" | grep -qiE 'password authentication failed|28P01|authentication failed|invalid access token'; then
+            echo "::warning::The database password does not open project $project: db push simulation skipped."
+            exit 0
+          fi
+          exit 1
 
   tests:
-    name: Testes pgTAP
+    name: pgTAP tests
     runs-on: ubuntu-latest
     env:
       SUPABASE_CLI_VERSION: 2.119.0
@@ -90,15 +110,15 @@ jobs:
         with:
           path: supabase
 
-      - name: Instalar a Supabase CLI
+      - name: Install the Supabase CLI
         run: |
           curl -fsSL "https://github.com/supabase/cli/releases/download/v${SUPABASE_CLI_VERSION}/supabase_linux_amd64.tar.gz" \
             | sudo tar -xz -C /usr/local/bin supabase supabase-go
           supabase --version
 
-      # Só o banco: as migrations sobem do zero, como num projeto novo.
-      - name: Subir o banco local
+      # Database only: the migrations go from zero, as in a new project.
+      - name: Start the local database
         run: supabase db start
 
-      - name: Rodar os testes
+      - name: Run the tests
         run: supabase test db
