@@ -1,8 +1,13 @@
-# Soren Supabase
+# Soren Supabase (dev/QA)
 
-The Soren database, project **`gllbvpxudusuluygmwvp`**. Product-only repository:
-apart from the JayV Supabase (`exvsozyemolrjbjetqww`), which still belongs to
-jayv-coder (see #127 in `Soren-Team/backend`).
+The Soren database, project **`gllbvpxudusuluygmwvp`**, which is the **dev/QA**
+environment: the project the team uses for tests. It is **not production**;
+production will be a separate Supabase project, still to be created, and the two
+are swapped by configuration alone.
+
+Product-only repository: apart from the JayV Supabase
+(`exvsozyemolrjbjetqww`), which is in production, belongs to jayv-coder and is
+never touched from here (see #127 in `Soren-Team/backend`).
 
 | Schema       | Owner                                | Reach                                 |
 |--------------|--------------------------------------|---------------------------------------|
@@ -18,16 +23,17 @@ jayv-coder (see #127 in `Soren-Team/backend`).
   migrations start from it, and an applied migration is never edited: a fix
   becomes a new migration with a later timestamp than the baseline.
 - **Deploy is manual:** the `Deploy` workflow (Actions tab → Run workflow) runs
-  `supabase db push` on the project in `config.toml`. A push to `main` publishes
-  nothing. Before that, `Check migrations` shows in the PR what the deploy would
-  apply.
+  `supabase db push` on the project in `config.toml`, which today is **dev/QA**.
+  A push to `main` publishes nothing. Before that, `Check migrations` shows in
+  the PR what the deploy would apply.
 - **The tenant comes only from the JWT** (`tenant_id` and `tenant_role`), issued
   by the Custom Access Token Hook at `soren.custom_access_token_hook`. The client
   never sends the Organization: the policies read the claim.
 
 ## What is set in the dashboard, not in a file
 
-These settings belong to the hosted project and live in the Supabase dashboard:
+These settings belong to the hosted project and live in the Supabase dashboard,
+in the dev/QA project:
 
 - **Data API:** expose `public` and `soren_read`; do **not** expose `soren`.
 - **Realtime:** on for the `soren` tables the app subscribes to (`connectors`,

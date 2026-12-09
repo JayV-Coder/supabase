@@ -1,4 +1,9 @@
-# Supabase project of Soren.
+# Dev/QA Supabase project of Soren.
+#
+# This project is the environment the team uses for tests; it is not production.
+# Production will be a separate Supabase project (not created yet): moving there
+# is a change of the two secrets and of this `project_id`, with no file layout
+# difference.
 #
 # `project_id` is what `supabase link` and `db push` use. Deploy is
 # manual (Actions tab → Deploy → Run workflow): no push publishes.
