@@ -1,5 +1,11 @@
-# Aplica as migrations e publica as Edge Functions no projeto Supabase a cada
-# push no main (inclusive o merge de um PR). Também roda pela aba Actions.
+# Publica as migrations e as Edge Functions no projeto Supabase, só quando
+# alguém dispara pela aba Actions (Actions → Deploy → Run workflow).
+#
+# Não roda em push: o `project_id` do `config.toml` aponta hoje para o projeto
+# do JayV (`exvsozyemolrjbjetqww`), compartilhado e em produção. Com deploy no
+# push, qualquer merge na `main` publicava nesse projeto. Até o `config.toml`
+# apontar para o projeto do Soren (`gllbvpxudusuluygmwvp`), e o time aprovar a
+# publicação, o deploy é só manual.
 #
 # Precisa de dois segredos neste repositório (Settings → Secrets and variables
 # → Actions):
@@ -12,19 +18,12 @@
 name: Deploy
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "migrations/**"
-      - "functions/**"
-      - "config.toml"
-      - ".github/workflows/deploy.yml"
   workflow_dispatch:
 
 permissions:
   contents: read
 
-# Um deploy de cada vez e na ordem dos pushes: cancelar no meio deixaria uma
+# Um deploy de cada vez e na ordem dos disparos: cancelar no meio deixaria uma
 # migration pela metade.
 concurrency:
   group: supabase-deploy
@@ -42,6 +41,14 @@ jobs:
       - uses: actions/checkout@v4
         with:
           path: supabase
+
+      # O projeto alvo vai no resumo do run: quem dispara confere antes de
+      # publicar em qual projeto a CLI vai mexer.
+      - name: Conferir o projeto alvo
+        run: |
+          project=$(sed -n 's/^project_id *= *"\(.*\)"/\1/p' supabase/config.toml)
+          echo "Projeto alvo: $project"
+          echo "### Projeto alvo: \`$project\`" >> "$GITHUB_STEP_SUMMARY"
 
       # Baixa a CLI direto do release, sem ação de terceiros.
       - name: Instalar a Supabase CLI

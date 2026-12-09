@@ -7,6 +7,11 @@
 #   - os testes pgTAP de `tests/` rodam num Postgres local com todas as
 #     migrations aplicadas do zero.
 #
+# Este workflow não aplica nada em nenhum projeto: o `db push` é `--dry-run`
+# (só imprime o plano, não executa) e os testes rodam no banco local do runner.
+# O `link` guarda o vínculo só no workspace do runner. Quem publica é o
+# workflow `Deploy`, só quando alguém o dispara à mão.
+#
 # Usa os mesmos segredos do deploy; sem eles (PR de fork), só a primeira
 # conferência roda.
 name: Conferir migrations
@@ -70,6 +75,7 @@ jobs:
           supabase --version
 
       # Igual ao deploy: as migrations do Doctor não passam pelo `db push`.
+      # `--dry-run`: só lista o que o merge aplicaria. Não escreve no projeto.
       - name: Simular o deploy
         if: env.SUPABASE_ACCESS_TOKEN != ''
         run: |
