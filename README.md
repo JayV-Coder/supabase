@@ -1,38 +1,47 @@
-# Supabase do JayV
+# Supabase do Soren
 
-O banco do projeto `exvsozyemolrjbjetqww`, dividido pelos apps:
+O banco do Soren, projeto **`gllbvpxudusuluygmwvp`**. Repositório só do produto:
+separado do Supabase do JayV (`exvsozyemolrjbjetqww`), que continua sendo do
+jayv-coder (ver #127 do `Soren-Team/backend`).
 
-| Schema   | De quem                         | Migrações                         | Testes          |
-|----------|---------------------------------|-----------------------------------|-----------------|
-| `public` | compartilhado (conta, organizações, i18n, cobrança) | `migrations/<versão>_<nome>.sql` | `tests/*.test.sql` |
-| `coder`  | app jayv-coder                  | `migrations/<versão>_<nome>.sql`  | `tests/*.test.sql` |
-| `doctor` | Integration AI Doctor (jayv-doctor) | `migrations/<versão>_doctor_<nome>.sql` | `tests/doctor/` |
+| Schema       | De quem                              | Onde                                  |
+|--------------|--------------------------------------|---------------------------------------|
+| `public`     | dividido com o site: perfis, Organizações, membros, convites, papel de admin | exposto na API de dados |
+| `soren`      | tabelas e helpers do produto         | fora da API de dados                  |
+| `soren_read` | funções que o site chama direto no Supabase, com o RLS de quem chama | **único** schema do produto exposto na API de dados |
 
-- **Deploy é manual:** o workflow `Deploy` (aba Actions → Run workflow) roda `supabase db push` no
-  projeto e publica as Edge Functions. Push na `main` não publica nada. O PR mostra antes, no
-  `Conferir migrations`, o que o deploy vai aplicar.
-- Migração do Doctor tem `_doctor_` logo depois da versão (`^[0-9]+_doctor_`). O deploy deixa
-  essas de fora do `db push`: quem as aplica é o `scripts/apply-doctor-migrations.py` do
-  jayv-doctor, que as registra em `doctor.schema_migrations`. Só elas mexem no schema `doctor`
-  (o `Conferir migrations` recusa as outras), e elas não alteram `public` nem `coder`.
-- Migração aplicada não se edita: ajuste vira migração nova.
-- `supabase test db` roda os testes de todos os schemas sobre o banco inteiro.
+## Como o banco nasce
 
-## Tabelas do app em `coder`
+- **Uma baseline, não 271 migrações.** O projeto novo começa vazio, então
+  `migrations/20261209120000_baseline.sql` traz o banco inteiro: os três schemas,
+  tabelas, índices, políticas de RLS, funções, grants e comentários. As migrações
+  seguintes nascem a partir dela, e migração aplicada não se edita: ajuste vira
+  migração nova, com carimbo de data maior que a baseline.
+- **Deploy é manual:** o workflow `Deploy` (aba Actions → Run workflow) roda
+  `supabase db push` no projeto do `config.toml`. Push na `main` não publica
+  nada. O PR mostra antes, no `Conferir migrations`, o que o deploy vai aplicar.
+- **O tenant vem só do JWT** (`tenant_id` e `tenant_role`), emitido pelo Custom
+  Access Token Hook em `soren.custom_access_token_hook`. O cliente nunca manda a
+  Organização: as políticas leem a claim.
 
-As tabelas só do app (chats, projetos, `jev_*`, `llm_*`, turns, uso…) moram em `coder`. Em
-`public` ficou, para cada uma, uma view de mesmo nome (`security_invoker`, atualizável), que o
-app instalado, o site e as Edge Functions ainda usam. Enquanto as views existirem:
+## O que se ajusta no painel, não em arquivo
 
-- DDL é na tabela: `alter table coder.<tabela> …`, `create index … on coder.<tabela>`,
-  `create trigger … on coder.<tabela>`, `create policy … on coder.<tabela>`. Em
-  `public.<tabela>` falha, porque é uma view.
-- Coluna nova: refaça a view na mesma migração, senão ela não aparece para quem lê por `public`
-  (o teste `coder_schema` cobra):
-  `create or replace view public.<tabela> with (security_invoker = true) as select * from coder.<tabela>;`
-- Remover ou renomear coluna: `drop view public.<tabela>` antes, e depois recrie a view com os
-  mesmos `grant`.
-- Função nova cita `coder.<tabela>`. `on conflict on constraint` não funciona através da view.
-- Tabela nova do app nasce em `coder`; `public` é só o que os apps dividem.
-- `organization_git_connections` e `organization_repositories` seguem em `public` até o app
-  escutar o Realtime em `coder` (uma view não emite `postgres_changes`).
+Estas configurações são do projeto hospedado e ficam no painel da Supabase:
+
+- **API de dados:** expor `public` e `soren_read`; **não** expor `soren`.
+- **Realtime:** ligado nas tabelas do `soren` que o app assina (`connectors`,
+  `incidents`, `diagnoses` e as demais que as migrações põem na publicação
+  `supabase_realtime`).
+- **Extensão `vector`** (pgvector) no schema `extensions`, e a extensão `pgcrypto`.
+- **Auth:** Redirect URLs em `https://soren.dev/**`, templates de e-mail em
+  `soren.dev` e o hook do JWT apontando para `soren.custom_access_token_hook`.
+- **SAML** (plano Pro) para as Organizações que usam SSO.
+- **Backups e PITR** conforme o plano contratado.
+
+## Testes
+
+`tests/` tem o pgTAP, que roda em `supabase test db` sobre um Postgres local com
+as migrações aplicadas do zero. `tests/soren/` cobre o schema, o isolamento
+multi-tenant (matriz por tabela e por Papel), o Storage dos logs crus e as
+leituras de `soren_read`; `tests/helpers/tenancy.psql` cria as contas, as
+Organizações e as claims do JWT de teste.
