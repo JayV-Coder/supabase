@@ -1,15 +1,25 @@
 # Publishes the migrations and the Edge Functions to the Supabase project, only
 # when someone triggers it from the Actions tab (Actions → Deploy → Run workflow).
 #
-# It does not run on push: `project_id` in `config.toml` still points at the JayV
-# project (`exvsozyemolrjbjetqww`), shared and in production. With a push
-# trigger, any merge into `main` published there. Until `config.toml` points at
-# the Soren project (`gllbvpxudusuluygmwvp`) and the team approves publishing,
-# deploy is manual only.
+# DO NOT RUN THIS DEPLOY BEFORE THE BASELINE PR (#192) LANDS. On this branch
+# `config.toml` still points at the JayV project (`exvsozyemolrjbjetqww`), which
+# is in production and shared: running it applies this repository's migrations
+# there. The Soren project (`gllbvpxudusuluygmwvp`) is the team's dev/QA
+# environment, and it only becomes the target when #192 lands and changes
+# `config.toml`. This Deploy exists here only so the workflow stops firing on
+# its own.
+#
+# It does not run on push: with a push trigger, any merge into `main` published
+# to whichever project `config.toml` pointed at. Publishing is a deliberate act,
+# and the target project is printed in the run summary before anything is
+# applied.
+#
+# After #192 the target is dev/QA, not production. Production will be a separate
+# Supabase project, still to be created.
 #
 # Needs two secrets in this repository (Settings → Secrets and variables →
 # Actions):
-#   SUPABASE_ACCESS_TOKEN  Supabase personal token (supabase.com/dashboard/account/tokens)
+#   SUPABASE_ACCESS_TOKEN  Supabase personal token (https://supabase.com/dashboard/account/tokens)
 #   SUPABASE_DB_PASSWORD   Postgres password of the project (Project Settings → Database)
 #
 # The project comes from `project_id` in `config.toml`. This repository is the
