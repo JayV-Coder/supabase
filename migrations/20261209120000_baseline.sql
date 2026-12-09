@@ -19910,69 +19910,69 @@ SET row_security = off;
 -- Data for Name: plan_limits; Type: TABLE DATA; Schema: soren; Owner: -
 --
 
-INSERT INTO soren.plan_limits VALUES ('pilot', 'events_ingested', 'month', 3000000);
-INSERT INTO soren.plan_limits VALUES ('pilot', 'diagnoses_llm', 'month', 1000);
-INSERT INTO soren.plan_limits VALUES ('pilot', 'storage_bytes', 'none', 50000000000);
-INSERT INTO soren.plan_limits VALUES ('pilot', 'connectors_active', 'none', 5);
-INSERT INTO soren.plan_limits VALUES ('pilot', 'members', 'none', 20);
-INSERT INTO soren.plan_limits VALUES ('professional', 'events_ingested', 'month', 30000000);
-INSERT INTO soren.plan_limits VALUES ('professional', 'diagnoses_llm', 'month', 10000);
-INSERT INTO soren.plan_limits VALUES ('professional', 'storage_bytes', 'none', 500000000000);
-INSERT INTO soren.plan_limits VALUES ('professional', 'connectors_active', 'none', 20);
-INSERT INTO soren.plan_limits VALUES ('professional', 'members', 'none', 100);
-INSERT INTO soren.plan_limits VALUES ('enterprise', 'events_ingested', 'month', 300000000);
-INSERT INTO soren.plan_limits VALUES ('enterprise', 'diagnoses_llm', 'month', 100000);
-INSERT INTO soren.plan_limits VALUES ('enterprise', 'storage_bytes', 'none', 5000000000000);
-INSERT INTO soren.plan_limits VALUES ('enterprise', 'connectors_active', 'none', 200);
-INSERT INTO soren.plan_limits VALUES ('enterprise', 'members', 'none', 1000);
+INSERT INTO soren.plan_limits (plan, resource, period, "limit") VALUES ('pilot', 'events_ingested', 'month', 3000000);
+INSERT INTO soren.plan_limits (plan, resource, period, "limit") VALUES ('pilot', 'diagnoses_llm', 'month', 1000);
+INSERT INTO soren.plan_limits (plan, resource, period, "limit") VALUES ('pilot', 'storage_bytes', 'none', 50000000000);
+INSERT INTO soren.plan_limits (plan, resource, period, "limit") VALUES ('pilot', 'connectors_active', 'none', 5);
+INSERT INTO soren.plan_limits (plan, resource, period, "limit") VALUES ('pilot', 'members', 'none', 20);
+INSERT INTO soren.plan_limits (plan, resource, period, "limit") VALUES ('professional', 'events_ingested', 'month', 30000000);
+INSERT INTO soren.plan_limits (plan, resource, period, "limit") VALUES ('professional', 'diagnoses_llm', 'month', 10000);
+INSERT INTO soren.plan_limits (plan, resource, period, "limit") VALUES ('professional', 'storage_bytes', 'none', 500000000000);
+INSERT INTO soren.plan_limits (plan, resource, period, "limit") VALUES ('professional', 'connectors_active', 'none', 20);
+INSERT INTO soren.plan_limits (plan, resource, period, "limit") VALUES ('professional', 'members', 'none', 100);
+INSERT INTO soren.plan_limits (plan, resource, period, "limit") VALUES ('enterprise', 'events_ingested', 'month', 300000000);
+INSERT INTO soren.plan_limits (plan, resource, period, "limit") VALUES ('enterprise', 'diagnoses_llm', 'month', 100000);
+INSERT INTO soren.plan_limits (plan, resource, period, "limit") VALUES ('enterprise', 'storage_bytes', 'none', 5000000000000);
+INSERT INTO soren.plan_limits (plan, resource, period, "limit") VALUES ('enterprise', 'connectors_active', 'none', 200);
+INSERT INTO soren.plan_limits (plan, resource, period, "limit") VALUES ('enterprise', 'members', 'none', 1000);
 
 
 --
 -- Data for Name: rule_definitions; Type: TABLE DATA; Schema: soren; Owner: -
 --
 
-INSERT INTO soren.rule_definitions VALUES ('INT-001', '2026.10.1', 'AUTH', 'high', 'O destino recusou a autenticação ou a autorização (HTTP 401/403).', true, '2026-12-09 21:44:55.12848+00');
-INSERT INTO soren.rule_definitions VALUES ('INT-002', '2026.10.1', 'RATE_LIMIT', 'medium', 'O destino limitou as chamadas (HTTP 429).', true, '2026-12-09 21:44:55.12848+00');
-INSERT INTO soren.rule_definitions VALUES ('INT-003', '2026.10.1', 'TIMEOUT', 'high', 'Tempo esgotado (HTTP 504 ou timeout): o resultado no destino é indeterminado.', true, '2026-12-09 21:44:55.12848+00');
-INSERT INTO soren.rule_definitions VALUES ('INT-004', '2026.10.1', 'VALIDATION', 'medium', 'O payload foi recusado na validação (HTTP 400/422).', true, '2026-12-09 21:44:55.12848+00');
-INSERT INTO soren.rule_definitions VALUES ('INT-005', '2026.10.1', 'BUSINESS_REJECTION', 'high', 'O SAP rejeitou por regra de negócio (BAPIRET2 tipo E/A, mensagens V1/VL).', true, '2026-12-09 21:44:55.12848+00');
-INSERT INTO soren.rule_definitions VALUES ('INT-006', '2026.10.1', 'DUPLICATE', 'low', 'O identificador já existe no destino (duplicidade).', true, '2026-12-09 21:44:55.12848+00');
-INSERT INTO soren.rule_definitions VALUES ('INT-007', '2026.10.1', 'PENDING_CONFIRMATION', 'medium', 'Enviado, sem confirmação do destino dentro do prazo.', true, '2026-12-09 21:44:55.12848+00');
-INSERT INTO soren.rule_definitions VALUES ('INT-008', '2026.10.1', 'DIVERGENCE', 'high', 'Origem e destino divergem em contagem ou status.', true, '2026-12-09 21:44:55.12848+00');
-INSERT INTO soren.rule_definitions VALUES ('INT-001', '2026.11.1', 'AUTH', 'high', 'O destino recusou a autenticação ou a autorização (HTTP 401/403).', true, '2026-12-09 21:44:55.607443+00');
-INSERT INTO soren.rule_definitions VALUES ('INT-002', '2026.11.1', 'RATE_LIMIT', 'medium', 'O destino limitou as chamadas (HTTP 429).', true, '2026-12-09 21:44:55.607443+00');
-INSERT INTO soren.rule_definitions VALUES ('INT-003', '2026.11.1', 'TIMEOUT', 'high', 'Tempo esgotado (HTTP 504 ou timeout): o resultado no destino é indeterminado.', true, '2026-12-09 21:44:55.607443+00');
-INSERT INTO soren.rule_definitions VALUES ('INT-004', '2026.11.1', 'VALIDATION', 'medium', 'O payload foi recusado na validação (HTTP 400/422).', true, '2026-12-09 21:44:55.607443+00');
-INSERT INTO soren.rule_definitions VALUES ('INT-005', '2026.11.1', 'BUSINESS_REJECTION', 'high', 'O SAP rejeitou por regra de negócio (BAPIRET2 tipo E/A, mensagens V1/VL).', true, '2026-12-09 21:44:55.607443+00');
-INSERT INTO soren.rule_definitions VALUES ('INT-006', '2026.11.1', 'DUPLICATE', 'low', 'O identificador já existe no destino (duplicidade).', true, '2026-12-09 21:44:55.607443+00');
-INSERT INTO soren.rule_definitions VALUES ('INT-007', '2026.11.1', 'PENDING_CONFIRMATION', 'medium', 'Enviado, sem confirmação do destino dentro do prazo.', true, '2026-12-09 21:44:55.607443+00');
-INSERT INTO soren.rule_definitions VALUES ('INT-008', '2026.11.1', 'DIVERGENCE', 'high', 'Origem e destino divergem em contagem ou status.', true, '2026-12-09 21:44:55.607443+00');
-INSERT INTO soren.rule_definitions VALUES ('INT-009', '2026.11.1', 'SAP_LOCK', 'medium', 'O objeto estava bloqueado por outro usuário no SAP (ex.: MC 601); tende a passar numa nova tentativa.', true, '2026-12-09 21:44:55.607443+00');
-INSERT INTO soren.rule_definitions VALUES ('INT-010', '2026.11.1', 'IDOC_ERROR', 'high', 'IDoc com status 51: o documento de aplicação não foi lançado no SAP.', true, '2026-12-09 21:44:55.607443+00');
-INSERT INTO soren.rule_definitions VALUES ('INT-011', '2026.11.1', 'SAP_AUTHORIZATION', 'high', 'O usuário técnico não tem autorização no SAP para a operação.', true, '2026-12-09 21:44:55.607443+00');
-INSERT INTO soren.rule_definitions VALUES ('INT-012', '2026.11.1', 'MASTER_DATA', 'medium', 'Cadastro mestre faltante ou incompleto no SAP (ex.: material não mantido no centro, M3 305).', true, '2026-12-09 21:44:55.607443+00');
-INSERT INTO soren.rule_definitions VALUES ('INT-001', '2026.11.2', 'AUTH', 'high', 'O destino recusou a autenticação ou a autorização (HTTP 401/403).', true, '2026-12-09 21:44:55.740694+00');
-INSERT INTO soren.rule_definitions VALUES ('INT-002', '2026.11.2', 'RATE_LIMIT', 'medium', 'O destino limitou as chamadas (HTTP 429).', true, '2026-12-09 21:44:55.740694+00');
-INSERT INTO soren.rule_definitions VALUES ('INT-003', '2026.11.2', 'TIMEOUT', 'high', 'Tempo esgotado (HTTP 504 ou timeout): o resultado no destino é indeterminado.', true, '2026-12-09 21:44:55.740694+00');
-INSERT INTO soren.rule_definitions VALUES ('INT-004', '2026.11.2', 'VALIDATION', 'medium', 'O payload foi recusado na validação (HTTP 400/422).', true, '2026-12-09 21:44:55.740694+00');
-INSERT INTO soren.rule_definitions VALUES ('INT-005', '2026.11.2', 'BUSINESS_REJECTION', 'high', 'O SAP rejeitou por regra de negócio (BAPIRET2 tipo E/A, mensagens V1/VL).', true, '2026-12-09 21:44:55.740694+00');
-INSERT INTO soren.rule_definitions VALUES ('INT-006', '2026.11.2', 'DUPLICATE', 'low', 'O identificador já existe no destino (duplicidade).', true, '2026-12-09 21:44:55.740694+00');
-INSERT INTO soren.rule_definitions VALUES ('INT-007', '2026.11.2', 'PENDING_CONFIRMATION', 'medium', 'Enviado, sem confirmação do destino dentro do prazo.', true, '2026-12-09 21:44:55.740694+00');
-INSERT INTO soren.rule_definitions VALUES ('INT-008', '2026.11.2', 'DIVERGENCE', 'high', 'Origem e destino divergem em contagem ou status, ou o registro da origem não chegou ao destino.', true, '2026-12-09 21:44:55.740694+00');
-INSERT INTO soren.rule_definitions VALUES ('INT-009', '2026.11.2', 'SAP_LOCK', 'medium', 'O objeto estava bloqueado por outro usuário no SAP (ex.: MC 601); tende a passar numa nova tentativa.', true, '2026-12-09 21:44:55.740694+00');
-INSERT INTO soren.rule_definitions VALUES ('INT-010', '2026.11.2', 'IDOC_ERROR', 'high', 'IDoc com status 51: o documento de aplicação não foi lançado no SAP.', true, '2026-12-09 21:44:55.740694+00');
-INSERT INTO soren.rule_definitions VALUES ('INT-011', '2026.11.2', 'SAP_AUTHORIZATION', 'high', 'O usuário técnico não tem autorização no SAP para a operação.', true, '2026-12-09 21:44:55.740694+00');
-INSERT INTO soren.rule_definitions VALUES ('INT-012', '2026.11.2', 'MASTER_DATA', 'medium', 'Cadastro mestre faltante ou incompleto no SAP (ex.: material não mantido no centro, M3 305).', true, '2026-12-09 21:44:55.740694+00');
+INSERT INTO soren.rule_definitions (code, version, category, severity_hint, description, active, created_at) VALUES ('INT-001', '2026.10.1', 'AUTH', 'high', 'O destino recusou a autenticação ou a autorização (HTTP 401/403).', true, '2026-12-09 21:44:55.12848+00');
+INSERT INTO soren.rule_definitions (code, version, category, severity_hint, description, active, created_at) VALUES ('INT-002', '2026.10.1', 'RATE_LIMIT', 'medium', 'O destino limitou as chamadas (HTTP 429).', true, '2026-12-09 21:44:55.12848+00');
+INSERT INTO soren.rule_definitions (code, version, category, severity_hint, description, active, created_at) VALUES ('INT-003', '2026.10.1', 'TIMEOUT', 'high', 'Tempo esgotado (HTTP 504 ou timeout): o resultado no destino é indeterminado.', true, '2026-12-09 21:44:55.12848+00');
+INSERT INTO soren.rule_definitions (code, version, category, severity_hint, description, active, created_at) VALUES ('INT-004', '2026.10.1', 'VALIDATION', 'medium', 'O payload foi recusado na validação (HTTP 400/422).', true, '2026-12-09 21:44:55.12848+00');
+INSERT INTO soren.rule_definitions (code, version, category, severity_hint, description, active, created_at) VALUES ('INT-005', '2026.10.1', 'BUSINESS_REJECTION', 'high', 'O SAP rejeitou por regra de negócio (BAPIRET2 tipo E/A, mensagens V1/VL).', true, '2026-12-09 21:44:55.12848+00');
+INSERT INTO soren.rule_definitions (code, version, category, severity_hint, description, active, created_at) VALUES ('INT-006', '2026.10.1', 'DUPLICATE', 'low', 'O identificador já existe no destino (duplicidade).', true, '2026-12-09 21:44:55.12848+00');
+INSERT INTO soren.rule_definitions (code, version, category, severity_hint, description, active, created_at) VALUES ('INT-007', '2026.10.1', 'PENDING_CONFIRMATION', 'medium', 'Enviado, sem confirmação do destino dentro do prazo.', true, '2026-12-09 21:44:55.12848+00');
+INSERT INTO soren.rule_definitions (code, version, category, severity_hint, description, active, created_at) VALUES ('INT-008', '2026.10.1', 'DIVERGENCE', 'high', 'Origem e destino divergem em contagem ou status.', true, '2026-12-09 21:44:55.12848+00');
+INSERT INTO soren.rule_definitions (code, version, category, severity_hint, description, active, created_at) VALUES ('INT-001', '2026.11.1', 'AUTH', 'high', 'O destino recusou a autenticação ou a autorização (HTTP 401/403).', true, '2026-12-09 21:44:55.607443+00');
+INSERT INTO soren.rule_definitions (code, version, category, severity_hint, description, active, created_at) VALUES ('INT-002', '2026.11.1', 'RATE_LIMIT', 'medium', 'O destino limitou as chamadas (HTTP 429).', true, '2026-12-09 21:44:55.607443+00');
+INSERT INTO soren.rule_definitions (code, version, category, severity_hint, description, active, created_at) VALUES ('INT-003', '2026.11.1', 'TIMEOUT', 'high', 'Tempo esgotado (HTTP 504 ou timeout): o resultado no destino é indeterminado.', true, '2026-12-09 21:44:55.607443+00');
+INSERT INTO soren.rule_definitions (code, version, category, severity_hint, description, active, created_at) VALUES ('INT-004', '2026.11.1', 'VALIDATION', 'medium', 'O payload foi recusado na validação (HTTP 400/422).', true, '2026-12-09 21:44:55.607443+00');
+INSERT INTO soren.rule_definitions (code, version, category, severity_hint, description, active, created_at) VALUES ('INT-005', '2026.11.1', 'BUSINESS_REJECTION', 'high', 'O SAP rejeitou por regra de negócio (BAPIRET2 tipo E/A, mensagens V1/VL).', true, '2026-12-09 21:44:55.607443+00');
+INSERT INTO soren.rule_definitions (code, version, category, severity_hint, description, active, created_at) VALUES ('INT-006', '2026.11.1', 'DUPLICATE', 'low', 'O identificador já existe no destino (duplicidade).', true, '2026-12-09 21:44:55.607443+00');
+INSERT INTO soren.rule_definitions (code, version, category, severity_hint, description, active, created_at) VALUES ('INT-007', '2026.11.1', 'PENDING_CONFIRMATION', 'medium', 'Enviado, sem confirmação do destino dentro do prazo.', true, '2026-12-09 21:44:55.607443+00');
+INSERT INTO soren.rule_definitions (code, version, category, severity_hint, description, active, created_at) VALUES ('INT-008', '2026.11.1', 'DIVERGENCE', 'high', 'Origem e destino divergem em contagem ou status.', true, '2026-12-09 21:44:55.607443+00');
+INSERT INTO soren.rule_definitions (code, version, category, severity_hint, description, active, created_at) VALUES ('INT-009', '2026.11.1', 'SAP_LOCK', 'medium', 'O objeto estava bloqueado por outro usuário no SAP (ex.: MC 601); tende a passar numa nova tentativa.', true, '2026-12-09 21:44:55.607443+00');
+INSERT INTO soren.rule_definitions (code, version, category, severity_hint, description, active, created_at) VALUES ('INT-010', '2026.11.1', 'IDOC_ERROR', 'high', 'IDoc com status 51: o documento de aplicação não foi lançado no SAP.', true, '2026-12-09 21:44:55.607443+00');
+INSERT INTO soren.rule_definitions (code, version, category, severity_hint, description, active, created_at) VALUES ('INT-011', '2026.11.1', 'SAP_AUTHORIZATION', 'high', 'O usuário técnico não tem autorização no SAP para a operação.', true, '2026-12-09 21:44:55.607443+00');
+INSERT INTO soren.rule_definitions (code, version, category, severity_hint, description, active, created_at) VALUES ('INT-012', '2026.11.1', 'MASTER_DATA', 'medium', 'Cadastro mestre faltante ou incompleto no SAP (ex.: material não mantido no centro, M3 305).', true, '2026-12-09 21:44:55.607443+00');
+INSERT INTO soren.rule_definitions (code, version, category, severity_hint, description, active, created_at) VALUES ('INT-001', '2026.11.2', 'AUTH', 'high', 'O destino recusou a autenticação ou a autorização (HTTP 401/403).', true, '2026-12-09 21:44:55.740694+00');
+INSERT INTO soren.rule_definitions (code, version, category, severity_hint, description, active, created_at) VALUES ('INT-002', '2026.11.2', 'RATE_LIMIT', 'medium', 'O destino limitou as chamadas (HTTP 429).', true, '2026-12-09 21:44:55.740694+00');
+INSERT INTO soren.rule_definitions (code, version, category, severity_hint, description, active, created_at) VALUES ('INT-003', '2026.11.2', 'TIMEOUT', 'high', 'Tempo esgotado (HTTP 504 ou timeout): o resultado no destino é indeterminado.', true, '2026-12-09 21:44:55.740694+00');
+INSERT INTO soren.rule_definitions (code, version, category, severity_hint, description, active, created_at) VALUES ('INT-004', '2026.11.2', 'VALIDATION', 'medium', 'O payload foi recusado na validação (HTTP 400/422).', true, '2026-12-09 21:44:55.740694+00');
+INSERT INTO soren.rule_definitions (code, version, category, severity_hint, description, active, created_at) VALUES ('INT-005', '2026.11.2', 'BUSINESS_REJECTION', 'high', 'O SAP rejeitou por regra de negócio (BAPIRET2 tipo E/A, mensagens V1/VL).', true, '2026-12-09 21:44:55.740694+00');
+INSERT INTO soren.rule_definitions (code, version, category, severity_hint, description, active, created_at) VALUES ('INT-006', '2026.11.2', 'DUPLICATE', 'low', 'O identificador já existe no destino (duplicidade).', true, '2026-12-09 21:44:55.740694+00');
+INSERT INTO soren.rule_definitions (code, version, category, severity_hint, description, active, created_at) VALUES ('INT-007', '2026.11.2', 'PENDING_CONFIRMATION', 'medium', 'Enviado, sem confirmação do destino dentro do prazo.', true, '2026-12-09 21:44:55.740694+00');
+INSERT INTO soren.rule_definitions (code, version, category, severity_hint, description, active, created_at) VALUES ('INT-008', '2026.11.2', 'DIVERGENCE', 'high', 'Origem e destino divergem em contagem ou status, ou o registro da origem não chegou ao destino.', true, '2026-12-09 21:44:55.740694+00');
+INSERT INTO soren.rule_definitions (code, version, category, severity_hint, description, active, created_at) VALUES ('INT-009', '2026.11.2', 'SAP_LOCK', 'medium', 'O objeto estava bloqueado por outro usuário no SAP (ex.: MC 601); tende a passar numa nova tentativa.', true, '2026-12-09 21:44:55.740694+00');
+INSERT INTO soren.rule_definitions (code, version, category, severity_hint, description, active, created_at) VALUES ('INT-010', '2026.11.2', 'IDOC_ERROR', 'high', 'IDoc com status 51: o documento de aplicação não foi lançado no SAP.', true, '2026-12-09 21:44:55.740694+00');
+INSERT INTO soren.rule_definitions (code, version, category, severity_hint, description, active, created_at) VALUES ('INT-011', '2026.11.2', 'SAP_AUTHORIZATION', 'high', 'O usuário técnico não tem autorização no SAP para a operação.', true, '2026-12-09 21:44:55.740694+00');
+INSERT INTO soren.rule_definitions (code, version, category, severity_hint, description, active, created_at) VALUES ('INT-012', '2026.11.2', 'MASTER_DATA', 'medium', 'Cadastro mestre faltante ou incompleto no SAP (ex.: material não mantido no centro, M3 305).', true, '2026-12-09 21:44:55.740694+00');
 
 
 --
 -- Data for Name: buckets; Type: TABLE DATA; Schema: storage; Owner: -
 --
 
-INSERT INTO storage.buckets VALUES ('avatars', 'avatars', true, 1048576, '{image/webp,image/png,image/jpeg}');
-INSERT INTO storage.buckets VALUES ('soren-raw-logs', 'soren-raw-logs', false, 52428800, NULL);
-INSERT INTO storage.buckets VALUES ('soren-knowledge', 'soren-knowledge', false, 20971520, '{application/pdf,text/markdown,text/plain,application/vnd.openxmlformats-officedocument.wordprocessingml.document}');
-INSERT INTO storage.buckets VALUES ('soren-reports', 'soren-reports', false, 10485760, '{application/pdf,text/markdown}');
+INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types) VALUES ('avatars', 'avatars', true, 1048576, '{image/webp,image/png,image/jpeg}');
+INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types) VALUES ('soren-raw-logs', 'soren-raw-logs', false, 52428800, NULL);
+INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types) VALUES ('soren-knowledge', 'soren-knowledge', false, 20971520, '{application/pdf,text/markdown,text/plain,application/vnd.openxmlformats-officedocument.wordprocessingml.document}');
+INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types) VALUES ('soren-reports', 'soren-reports', false, 10485760, '{application/pdf,text/markdown}');
 
 
 
