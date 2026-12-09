@@ -59,7 +59,13 @@ jobs:
       - name: Simular o deploy
         if: env.SUPABASE_ACCESS_TOKEN != ''
         run: |
-          supabase link --project-ref "$(sed -n 's/^project_id *= *"\(.*\)"/\1/p' supabase/config.toml)"
+          project=$(sed -n 's/^project_id *= *"\(.*\)"/\1/p' supabase/config.toml)
+          # Segredo sem acesso ao projeto (token do projeto antigo, por exemplo)
+          # vira aviso, e não PR vermelho: conferir o plano é útil, bloquear não.
+          if ! supabase link --project-ref "$project"; then
+            echo "::warning::Sem acesso ao projeto $project com os segredos deste repositório: simulação do db push pulada."
+            exit 0
+          fi
           supabase db push --linked --dry-run
 
   tests:
