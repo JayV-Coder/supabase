@@ -1,20 +1,20 @@
-# Publica as migrations e as Edge Functions no projeto Supabase, só quando
-# alguém dispara pela aba Actions (Actions → Deploy → Run workflow).
+# Publishes the migrations and the Edge Functions to the Supabase project, only
+# when someone triggers it from the Actions tab (Actions → Deploy → Run workflow).
 #
-# Não roda em push: o `project_id` do `config.toml` aponta hoje para o projeto
-# do JayV (`exvsozyemolrjbjetqww`), compartilhado e em produção. Com deploy no
-# push, qualquer merge na `main` publicava nesse projeto. Até o `config.toml`
-# apontar para o projeto do Soren (`gllbvpxudusuluygmwvp`), e o time aprovar a
-# publicação, o deploy é só manual.
+# It does not run on push: `project_id` in `config.toml` still points at the JayV
+# project (`exvsozyemolrjbjetqww`), shared and in production. With a push
+# trigger, any merge into `main` published there. Until `config.toml` points at
+# the Soren project (`gllbvpxudusuluygmwvp`) and the team approves publishing,
+# deploy is manual only.
 #
-# Precisa de dois segredos neste repositório (Settings → Secrets and variables
-# → Actions):
-#   SUPABASE_ACCESS_TOKEN  token pessoal da Supabase (supabase.com/dashboard/account/tokens)
-#   SUPABASE_DB_PASSWORD   senha do Postgres do projeto (Project Settings → Database)
+# Needs two secrets in this repository (Settings → Secrets and variables →
+# Actions):
+#   SUPABASE_ACCESS_TOKEN  Supabase personal token (supabase.com/dashboard/account/tokens)
+#   SUPABASE_DB_PASSWORD   Postgres password of the project (Project Settings → Database)
 #
-# O projeto sai do `project_id` do `config.toml`. Este repositório é a própria
-# pasta `supabase/` da CLI, por isso o checkout vai para `supabase/` e a CLI
-# roda um nível acima.
+# The project comes from `project_id` in `config.toml`. This repository is the
+# CLI's own `supabase/` folder, so the checkout goes into `supabase/` and the CLI
+# runs one level above.
 name: Deploy
 
 on:
@@ -23,15 +23,15 @@ on:
 permissions:
   contents: read
 
-# Um deploy de cada vez e na ordem dos disparos: cancelar no meio deixaria uma
-# migration pela metade.
+# One deploy at a time, in the order of the triggers: cancelling midway would
+# leave a migration half applied.
 concurrency:
   group: supabase-deploy
   cancel-in-progress: false
 
 jobs:
   deploy:
-    name: Migrations e functions
+    name: Migrations and functions
     runs-on: ubuntu-latest
     env:
       SUPABASE_CLI_VERSION: 2.119.0
@@ -42,37 +42,38 @@ jobs:
         with:
           path: supabase
 
-      # O projeto alvo vai no resumo do run: quem dispara confere antes de
-      # publicar em qual projeto a CLI vai mexer.
-      - name: Conferir o projeto alvo
+      # The target project goes into the run summary: whoever triggers it checks
+      # which project the CLI is about to touch.
+      - name: Check the target project
         run: |
           project=$(sed -n 's/^project_id *= *"\(.*\)"/\1/p' supabase/config.toml)
-          echo "Projeto alvo: $project"
-          echo "### Projeto alvo: \`$project\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "Target project: $project"
+          echo "### Target project: \`$project\`" >> "$GITHUB_STEP_SUMMARY"
 
-      # Baixa a CLI direto do release, sem ação de terceiros.
-      - name: Instalar a Supabase CLI
+      # Downloads the CLI straight from the release, with no third-party action.
+      - name: Install the Supabase CLI
         run: |
           curl -fsSL "https://github.com/supabase/cli/releases/download/v${SUPABASE_CLI_VERSION}/supabase_linux_amd64.tar.gz" \
             | sudo tar -xz -C /usr/local/bin supabase supabase-go
           supabase --version
 
-      - name: Vincular o projeto
+      - name: Link the project
         run: supabase link --project-ref "$(sed -n 's/^project_id *= *"\(.*\)"/\1/p' supabase/config.toml)"
 
-      # Primeiro o banco: as functions novas podem depender do esquema novo.
-      # As migrations do Doctor (`_doctor_` no nome) são aplicadas pelo script do
-      # jayv-doctor e registradas em `doctor.schema_migrations` (ADR-0009): fora
-      # do `db push`, que não deve tentar recriar o schema `doctor`.
-      - name: Separar as migrations do Doctor
+      # Database first: new functions can depend on the new schema.
+      # The Doctor migrations (`_doctor_` in the name) are applied by the
+      # jayv-doctor script and recorded in `doctor.schema_migrations`
+      # (ADR-0009): they stay out of `db push`, which must not try to recreate
+      # the `doctor` schema.
+      - name: Set the Doctor migrations aside
         run: |
           mkdir -p "$RUNNER_TEMP/doctor-migrations"
           for file in supabase/migrations/*.sql; do
             if basename "$file" | grep -qE '^[0-9]+_doctor_'; then mv "$file" "$RUNNER_TEMP/doctor-migrations/"; fi
           done
 
-      - name: Aplicar migrations
+      - name: Apply migrations
         run: supabase db push --linked --yes
 
-      - name: Publicar Edge Functions
+      - name: Publish Edge Functions
         run: supabase functions deploy --use-api --yes
