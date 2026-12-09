@@ -1,5 +1,5 @@
--- Isolamento do Storage (ticket #27): os buckets do Soren separam as Organizações pela pasta, e
--- a política repete o Papel. A Organização A não lê, não sobe e não apaga arquivo da B.
+-- Storage isolation (ticket #27): the Soren buckets separate Organizations by folder, and
+-- the policy repeats the Role. Organization A neither reads, uploads nor deletes a B file.
 begin;
 \ir ../helpers/tenancy.psql
 select plan(32);
@@ -57,20 +57,20 @@ begin
           'insert into storage.objects (bucket_id, name) values (%L, %L)', bucket,
           '00000000-0000-4000-8000-00000000be01/novo/arquivo.md')));
     end loop;
-    -- Controle positivo: Owner e Analyst leem os arquivos da própria Organização (não é nega-tudo).
-    -- O Viewer lê só o Relatório técnico (#32).
+    -- Positive control: Owner and Analyst read their own Organization files (it is not deny-all).
+    -- The Viewer reads only the technical Report (#32).
     insert into storage_results values
-      (r.role, 'lê os arquivos da própria Organização', (select count(*) = case when r.role = 'viewer' then 1 else 3 end
+      (r.role, 'reads its own Organization files', (select count(*) = case when r.role = 'viewer' then 1 else 3 end
         from storage.objects where name like '00000000-0000-4000-8000-00000000ac01/%'));
     insert into storage_results values
       (r.role, 'soren-knowledge: apagar arquivo de B', pg_temp.blocked(
         'delete from storage.objects where bucket_id = ''soren-knowledge'''
         || ' and name like ''00000000-0000-4000-8000-00000000be01/%''')),
-      -- O bucket de Logs brutos não tem política de delete: só a retenção (plataforma) apaga.
+      -- The raw Logs bucket has no delete policy: only retention (platform) deletes.
       (r.role, 'soren-raw-logs: ninguém apaga pelo cliente', pg_temp.blocked(
         'delete from storage.objects where bucket_id = ''soren-raw-logs'''
         || ' and name like ''00000000-0000-4000-8000-00000000be01/%''')),
-      -- Relatórios: só o worker sobe e só a retenção apaga.
+      -- Reports: only the worker uploads and only retention deletes.
       (r.role, 'soren-reports: ninguém apaga pelo cliente', pg_temp.blocked(
         'delete from storage.objects where bucket_id = ''soren-reports'''
         || ' and name like ''00000000-0000-4000-8000-00000000be01/%'''));
@@ -79,7 +79,7 @@ begin
 end;
 $$;
 
--- Controle positivo do upload: com o documento pendente da própria Organização, o Analyst sobe.
+-- Upload positive control: with a pending document of its own Organization, the Analyst uploads.
 insert into soren.knowledge_documents (id, tenant_id, title, source, storage_path, content_type, size_bytes)
 values ('00000000-0000-4000-8000-0000000008a1', '00000000-0000-4000-8000-00000000ac01', 'Runbook',
   'upload', '00000000-0000-4000-8000-00000000ac01/00000000-0000-4000-8000-0000000008a1/document.md',
@@ -88,7 +88,7 @@ select tests.authenticate_as('00000000-0000-4000-8000-0000000a0003', '00000000-0
 select lives_ok(
   $$insert into storage.objects (bucket_id, name) values ('soren-knowledge',
     '00000000-0000-4000-8000-00000000ac01/00000000-0000-4000-8000-0000000008a1/document.md')$$,
-  'analyst: sobe o documento pendente da própria Organização'
+  'analyst: uploads the pending document of its own Organization'
 );
 select tests.clear_authentication();
 

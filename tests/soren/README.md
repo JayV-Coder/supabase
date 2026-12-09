@@ -1,16 +1,16 @@
-# Testes do Soren (schemas `soren`, `soren_read` e o `public` compartilhado)
+# Soren tests (schemas `soren`, `soren_read` and the shared `public`)
 
-Os testes pgTAP do Soren rodam em `supabase test db`, junto com a baseline
-aplicada do zero. Usam o helper `../helpers/tenancy.psql` (usuários, Organizações
-e as claims do JWT de teste).
+The Soren pgTAP tests run in `supabase test db`, on top of the baseline applied
+from zero. They use the `../helpers/tenancy.psql` helper (test users,
+Organizations and JWT claims).
 
-| Arquivo | O que confere |
+| File | What it checks |
 |---|---|
-| `01_schema` | o schema, os helpers e as funções de tenancy existem e leem o JWT |
-| `02_tenancy_rls` | o RLS de `soren.tenants`: cada um vê só a própria Organização, e ação administrativa pede MFA |
-| `31_isolation_matrix` | matriz de isolamento: cada Papel da Organização A tenta ler, escrever, alterar e apagar dados da B em todas as tabelas de tenant |
-| `32_storage_isolation` | os logs crus no Storage ficam na pasta da Organização, sem vazamento entre tenants |
-| `43_read_schema` | `soren_read` só tem o que o site precisa, e sempre com o RLS de quem chama |
-| `45_require_mfa` | MFA obrigatório nas ações administrativas |
+| `01_schema` | the schema, the helpers and the tenancy functions exist and read the JWT |
+| `02_tenancy_rls` | the RLS of `soren.tenants`: each one sees only its own Organization, and an admin action asks for MFA |
+| `31_isolation_matrix` | isolation matrix: every Role of Organization A tries to read, write, update and delete data of B across every tenant table |
+| `32_storage_isolation` | the raw logs in Storage stay in the Organization folder, with no leak between tenants |
+| `43_read_schema` | `soren_read` holds only what the site needs, always with the caller's RLS |
+| `45_require_mfa` | MFA required on admin actions |
 
-Cada teste abre uma transação e termina em `rollback`: o banco fica como estava.
+Each test opens a transaction and ends in `rollback`: the database stays as it was.

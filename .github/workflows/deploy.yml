@@ -1,17 +1,17 @@
-# Aplica as migrations no projeto Supabase do Soren, só quando alguém dispara
-# pela aba Actions (Actions → Deploy → Run workflow).
+# Applies the migrations to the Soren Supabase project, only when someone
+# triggers it from the Actions tab (Actions → Deploy → Run workflow).
 #
-# Não roda em push: publicar no banco é ato deliberado. O projeto alvo sai do
-# `project_id` do `config.toml` e vai no resumo do run, para conferir antes de
-# publicar.
+# It does not run on push: publishing to the database is a deliberate act. The
+# target project comes from `project_id` in `config.toml` and goes into the run
+# summary, so it can be checked before publishing.
 #
-# Precisa de dois segredos neste repositório (Settings → Secrets and variables
-# → Actions):
-#   SUPABASE_ACCESS_TOKEN  token pessoal da Supabase (supabase.com/dashboard/account/tokens)
-#   SUPABASE_DB_PASSWORD   senha do Postgres do projeto (Project Settings → Database)
+# Needs two secrets in this repository (Settings → Secrets and variables →
+# Actions):
+#   SUPABASE_ACCESS_TOKEN  Supabase personal token (supabase.com/dashboard/account/tokens)
+#   SUPABASE_DB_PASSWORD   Postgres password of the project (Project Settings → Database)
 #
-# Este repositório é a própria pasta `supabase/` da CLI, por isso o checkout vai
-# para `supabase/` e a CLI roda um nível acima.
+# This repository is the CLI's own `supabase/` folder, so the checkout goes into
+# `supabase/` and the CLI runs one level above.
 name: Deploy
 
 on:
@@ -37,22 +37,22 @@ jobs:
         with:
           path: supabase
 
-      - name: Conferir o projeto alvo
+      - name: Check the target project
         run: |
           project=$(sed -n 's/^project_id *= *"\(.*\)"/\1/p' supabase/config.toml)
-          echo "Projeto alvo: $project"
-          echo "### Projeto alvo: \`$project\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "Target project: $project"
+          echo "### Target project: \`$project\`" >> "$GITHUB_STEP_SUMMARY"
 
-      # Baixa a CLI direto do release, sem ação de terceiros.
-      - name: Instalar a Supabase CLI
+      # Downloads the CLI straight from the release, with no third-party action.
+      - name: Install the Supabase CLI
         run: |
           curl -fsSL "https://github.com/supabase/cli/releases/download/v${SUPABASE_CLI_VERSION}/supabase_linux_amd64.tar.gz" \
             | sudo tar -xz -C /usr/local/bin supabase supabase-go
           supabase --version
 
-      - name: Vincular o projeto
+      - name: Link the project
         run: supabase link --project-ref "$(sed -n 's/^project_id *= *"\(.*\)"/\1/p' supabase/config.toml)"
 
-      # Só as migrations: o produto não tem Edge Functions.
-      - name: Aplicar migrations
+      # Migrations only: the product has no Edge Functions.
+      - name: Apply migrations
         run: supabase db push --linked --yes

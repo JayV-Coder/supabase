@@ -1,20 +1,20 @@
--- Baseline do Soren
+-- Soren baseline
 --
--- Este é o banco inteiro do Soren, aplicado do zero no projeto novo. Substitui
--- as 271 migrações do repositório compartilhado com o jayv-coder: o projeto
--- novo começa vazio, então não há histórico a preservar.
+-- The whole Soren database, applied from zero on the new project. It replaces
+-- the 271 migrations of the repository shared with jayv-coder: the new project
+-- starts empty, so there is no history to preserve.
 --
---   public   o mínimo dividido com o site: perfis, Organizações e membros,
---            convites, papel de admin e a foto de perfil.
---   soren    tabelas e helpers do produto. Fora da API de dados (PostgREST).
---   soren_read  funções que o site chama direto no Supabase, com o RLS de quem
---            chama. É o único schema do produto exposto na API de dados.
+--   public      the minimum shared with the site: profiles, Organizations and
+--               members, invites, the admin role and the profile photo.
+--   soren       product tables and helpers. Out of the data API (PostgREST).
+--   soren_read  functions the site calls straight on Supabase, with the
+--               caller's RLS. The only product schema exposed in the data API.
 --
--- O tenant vem só do JWT (`tenant_id` e `tenant_role`), emitido pelo Custom
--- Access Token Hook em `soren.custom_access_token_hook`.
+-- The tenant comes only from the JWT (`tenant_id` and `tenant_role`), issued
+-- by the Custom Access Token Hook at `soren.custom_access_token_hook`.
 --
--- Regra daqui em diante: migração aplicada não se edita; ajuste vira migração
--- nova, com carimbo de data maior que este.
+-- Rule from here on: an applied migration is never edited; a fix becomes a
+-- new migration with a later timestamp than this one.
 
 SET statement_timeout = 0;
 SET lock_timeout = 0;
@@ -205,7 +205,7 @@ begin
     if exists (select 1 from public.organization_invites i where i.org_id = org and i.email = wanted and i.status = 'pending' and i.expires_at > now()) then
       raise exception 'org.alreadyInvited';
     end if;
-    -- O pendente vencido sai do caminho do índice único.
+    -- The overdue pending row steps out of the unique index's way.
     update public.organization_invites i set status = 'revoked' where i.org_id = org and i.email = wanted and i.status = 'pending';
     insert into public.organization_invites (org_id, email, role, invited_by) values (org, wanted, role, auth.uid()) returning id into invite;
   else
@@ -388,8 +388,8 @@ CREATE FUNCTION public.organization_members_keep_owner() RETURNS trigger
     SET search_path TO ''
     AS $$
 begin
-  -- Excluir a organização ou a conta leva a linha junto: aí não há o que
-  -- guardar.
+  -- Deleting the organization or the account takes the row along: then there is
+  -- nothing to write.
   if not exists (select 1 from public.organizations where id = old.org_id)
      or not exists (select 1 from auth.users where id = old.user_id) then
     return coalesce(new, old);
@@ -553,7 +553,7 @@ begin
   if coalesce(current_setting('soren.admin_profile', true), '') = 'on' then
     return new;
   end if;
-  -- A marca não volta a nulo nem anda depois de posta; a hora é a do banco.
+  -- The stamp never returns to null and never moves once set; the time is the database's.
   if old.username_set_at is not null then
     new.username_set_at := old.username_set_at;
     if new.username is distinct from old.username then
@@ -815,7 +815,7 @@ begin
   insert into soren.memberships (tenant_id, user_id, role)
   values (invitation.tenant_id, user_id, invitation.role)
   on conflict on constraint memberships_tenant_id_user_id_key do nothing;
-  -- Convite não muda Papel: aqui ele contornaria as regras de Owner.
+  -- An invite does not change the Role: here it would work around the Owner rules.
   if not found then
     raise exception 'já tem Papel' using errcode = 'DR004';
   end if;
@@ -912,7 +912,7 @@ begin
   if not exists (select 1 from soren.incidents i where i.tenant_id = tenant and i.id = target) then
     raise no_data_found using message = 'Incidente não encontrado';
   end if;
-  -- Menção a quem não é da Organização é descartada, sem erro: o texto continua.
+  -- A mention of someone outside the Organization is dropped, with no error: the text stays.
   insert into soren.incident_comments (tenant_id, incident_id, author_id, body_md, mentions)
   values (
     tenant, target, auth.uid(), body,
@@ -1043,7 +1043,7 @@ declare
   changed_after jsonb;
   verb text := case tg_op when 'INSERT' then 'created' when 'UPDATE' then 'updated' else 'deleted' end;
 begin
-  -- Organização sendo apagada (cascade): não há onde gravar.
+  -- Organization being deleted (cascade): there is nowhere to write.
   if not exists (select 1 from soren.tenants t where t.id = tenant) then
     return null;
   end if;
@@ -1305,14 +1305,14 @@ begin
       or found.client_id is distinct from configure_servicenow.client_id) then
     raise exception 'informe o client secret' using errcode = 'DR084';
   end if;
-  -- A API manda o token quando vê a conexão nova ou a instância trocada; duas configurações ao
-  -- mesmo tempo podem discordar disso, e a segunda tenta de novo.
+  -- The API sends the token when it sees the connection new or the instance swapped;
+  -- two settings at the same time can disagree on that, and the second one retries.
   if configure_servicenow.hook_token is null and (found.id is null
       or found.instance_url is distinct from configure_servicenow.instance_url) then
     raise exception 'a configuração mudou ao mesmo tempo' using errcode = 'DR085';
   end if;
-  -- Instância nova: os chamados abertos apontam para a antiga (sys_id, número e link). Viram
-  -- `failed` com o motivo e podem ser abertos de novo na instância nova.
+  -- New instance: the open tickets point at the old one (sys_id, number and link).
+  -- They become `failed` with the reason and can be opened again on the new instance.
   if found.id is not null and found.instance_url is distinct from configure_servicenow.instance_url then
     update soren.incident_tickets t set status = 'failed',
       error = 'A instância do ServiceNow mudou: abra o chamado de novo.'
@@ -1341,7 +1341,7 @@ begin
       c.hook_token_hash),
     status = 'active', last_error = null
   where c.id = found.id;
-  -- O `notifier` confere as credenciais pedindo um token (falhou: `needs_reauth` com o motivo).
+  -- The `notifier` checks the credentials by asking for a token (failed: `needs_reauth` with the reason).
   insert into soren.outbox_messages (tenant_id, topic, payload)
   values (tenant, 'itsm.sync',
     jsonb_build_object('connection_id', found.id, 'provider', 'servicenow', 'check', true));
@@ -1372,7 +1372,7 @@ begin
   on conflict on constraint sso_connections_tenant_id_key do update
   set metadata_url = excluded.metadata_url, require_sso = excluded.require_sso,
     default_role = excluded.default_role,
-    -- Metadados novos voltam para a plataforma registrar; o resto vale na hora.
+    -- New metadata goes back for the platform to record; the rest applies at once.
     status = case when soren.sso_connections.metadata_url is distinct from excluded.metadata_url
       then 'pending_platform' else soren.sso_connections.status end
   returning id into connection;
@@ -1811,10 +1811,10 @@ begin
   join soren.tenants t on t.id = m.tenant_id
   where a.user_id = (event ->> 'user_id')::uuid and t.status = 'active';
 
-  -- O Owner fica de fora: se o IdP cair, é ele quem entra por senha (com MFA) e desliga a regra.
+  -- The Owner is left out: if the IdP goes down, the Owner signs in with a password (plus MFA) and turns the rule off.
   if active_tenant is not null and active_role <> 'owner' and exists (
-      -- Só com o provedor ativo: pendente ou com erro, o SSO não funciona, e bloquear a senha
-      -- deixaria a Organização inteira sem entrar.
+      -- Only with the provider active: pending or errored, SSO does not work, and blocking
+      -- the password would leave the whole Organization unable to sign in.
       select 1 from soren.sso_connections c
       where c.tenant_id = active_tenant and c.require_sso and c.status = 'active') then
     select lower(u.email) into user_email from auth.users u where u.id = (event ->> 'user_id')::uuid;
@@ -1904,7 +1904,7 @@ declare
   tenant uuid := soren.current_tenant_id();
 begin
   perform soren.require_manager();
-  -- O segredo sai do Vault pelo trigger `webhooks_drop_secret`, como no cascade da exclusão.
+  -- The secret leaves the Vault through the `webhooks_drop_secret` trigger, as in the delete cascade.
   delete from soren.webhooks w where w.id = target and w.tenant_id = tenant;
   if not found then
     raise no_data_found using message = 'Webhook não encontrado';
@@ -1976,7 +1976,7 @@ declare
   tenant uuid := soren.current_tenant_id();
 begin
   perform soren.require_manager();
-  -- Os tokens saem do Vault pelo trigger `itsm_connections_drop_secret`.
+  -- The tokens leave the Vault through the `itsm_connections_drop_secret` trigger.
   delete from soren.itsm_connections c where c.tenant_id = tenant and c.provider = 'jira';
   perform soren.record_audit(tenant, 'itsm.disconnect', tenant::text);
 end;
@@ -1995,7 +1995,7 @@ declare
   tenant uuid := soren.current_tenant_id();
 begin
   perform soren.require_manager();
-  -- As credenciais saem do Vault pelo trigger `itsm_connections_drop_secret`.
+  -- The credentials leave the Vault through the `itsm_connections_drop_secret` trigger.
   delete from soren.itsm_connections c where c.tenant_id = tenant and c.provider = 'servicenow';
   perform soren.record_audit(tenant, 'itsm.disconnect', tenant::text);
 end;
@@ -2030,8 +2030,8 @@ begin
                 where r.data_class = case part.parent when 'events' then 'events' else 'audit' end), 0)
     )) into horizon;
     if part.upper_bound < horizon then
-      -- Evidência de Diagnóstico aponta para Eventos (FK com set null): as linhas saem antes,
-      -- aplicando a FK; depois a partição vazia sai inteira.
+      -- Diagnosis Evidence points at Events (FK with set null): the rows leave first,
+      -- applying the FK; then the empty partition goes whole.
       if part.parent = 'events' then
         execute format('delete from soren.%I', part.relname);
       end if;
@@ -2118,7 +2118,7 @@ declare
 begin
   select m.role into caller_role from public.organization_members m
   where m.org_id = org and m.user_id = caller;
-  -- Quem não é da Organização recebe o mesmo que se ela não existisse (404 na API).
+  -- Someone outside the Organization gets the same as if it did not exist (404 from the API).
   if caller is null or caller_role is null then
     raise no_data_found using message = 'Organização não encontrada';
   end if;
@@ -2194,8 +2194,8 @@ declare
   used bigint;
 begin
   if tg_table_name = 'memberships' then
-    -- No aceite, o convite ainda está pendente: conta só os Vínculos, para ele não ocupar a
-    -- vaga duas vezes.
+    -- On accept the invite is still pending: count only the memberships, so it does not take
+    -- the seat twice.
     used := (select count(*) from soren.memberships m where m.tenant_id = new.tenant_id);
   else
     -- Conectores ativos; ou membros com os convites pendentes (como a Tela 17 mostra).
@@ -2233,8 +2233,8 @@ begin
   exception
     when duplicate_table then
       return partition_name;
-    -- O mês já tem registros na partição padrão (o job atrasou): eles ficam lá, e a criação é
-    -- tentada de novo no mês seguinte, sem travar o resto do job.
+    -- The month already has rows in the default partition (the job ran late): they stay
+    -- there, and the creation is tried again next month, without stalling the rest of the job.
     when check_violation then
       raise warning 'audit_logs: % já tem registros na partição padrão', partition_name;
       return null;
@@ -2257,8 +2257,8 @@ declare
   first_day date := date_trunc('month', day)::date;
   partition_name text := format('events_%s', to_char(first_day, 'YYYY_MM'));
 begin
-  -- Partição que já existe: nada a fazer, sem lock nenhum. Só a criação trava a tabela-mãe, e o
-  -- worker a chama numa transação curta, separada do insert do lote.
+  -- Partition that already exists: nothing to do, no lock at all. Only the creation
+  -- locks the parent table, and the worker calls it in a short transaction, apart from the batch insert.
   if to_regclass(format('soren.%I', partition_name)) is not null then
     return partition_name;
   end if;
@@ -2295,7 +2295,7 @@ begin
   end if;
   delete from soren.events e where e.tenant_id = tenant and e.business_reference = reference;
   get diagnostics removed = row_count;
-  -- A Referência também está nas chaves de correlação das Execuções e das fusões.
+  -- The Reference is also in the correlation keys of Executions and merges.
   update soren.executions x
   set correlation_keys = jsonb_set(x.correlation_keys, '{business_reference}',
     (x.correlation_keys -> 'business_reference') - reference)
@@ -2304,7 +2304,7 @@ begin
   set merged_keys = jsonb_set(m.merged_keys, '{business_reference}',
     (m.merged_keys -> 'business_reference') - reference)
   where m.tenant_id = tenant and m.merged_keys -> 'business_reference' ? reference;
-  -- O registro guarda a quantidade, não a Referência (que já identifica o titular).
+  -- The row stores the amount, not the Reference (which already identifies the subject).
   perform soren.write_audit(tenant, 'subject.erased', 'subject', null, null,
     jsonb_build_object('events', removed));
   return removed;
@@ -2422,7 +2422,7 @@ begin
     raise exception 'Importação não está pendente' using errcode = 'DR005';
   end if;
   if reason is null then
-    -- De novo aqui: outra Importação do mesmo arquivo pode ter sido recebida enquanto esta subia.
+    -- Again here: another Import of the same file may have arrived while this one was uploading.
     previous := soren.imported_before(tenant, pending_import.integration_id, pending_import.sha256);
     if previous is not null then
       reason := 'Arquivo já importado nesta Integração';
@@ -2745,7 +2745,7 @@ begin
     if parent_status is distinct from 'running' then
       raise exception 'Diagnóstico % não está em andamento', new.diagnosis_id using errcode = 'DR020';
     end if;
-    -- Campo a campo só na Evidência: as outras filhas não têm as colunas de referência.
+    -- Field by field only on Evidence: the other children lack the reference columns.
     if tg_table_name = 'diagnosis_evidence' then
       if num_nonnulls(new.event_id, new.raw_log_object_id, new.chunk_id, new.global_chunk_id,
           new.rule_match_id, new.enrichment_id) <> 1 then
@@ -3066,7 +3066,7 @@ begin
     raise exception 'já tem Papel' using errcode = 'DR004';
   end if;
 
-  -- Convite vencido não bloqueia um novo.
+  -- An expired invite does not block a new one.
   delete from soren.invitations i
   where i.tenant_id = tenant and i.email = normalized and i.accepted_at is null and i.expires_at < now();
 
@@ -3440,11 +3440,11 @@ CREATE FUNCTION soren.mark_sso_domain(target uuid) RETURNS boolean
     SET search_path TO ''
     AS $$
 begin
-  -- Só verifica, nunca desfaz: uma consulta de DNS que falhou não desliga o SSO de ninguém.
+  -- It only checks, never undoes: a DNS query that failed turns off no one's SSO.
   update soren.sso_domains d set verified_at = coalesce(d.verified_at, now()) where d.id = target;
   return found;
 exception when unique_violation then
-  -- Outra Organização já provou o mesmo domínio.
+  -- Another Organization already proved the same domain.
   return false;
 end;
 $$;
@@ -3568,7 +3568,7 @@ CREATE FUNCTION soren.platform_health() RETURNS jsonb
     'diagnosis_p95_seconds_1h', coalesce((select percentile_cont(0.95) within group (
       order by duration_ms / 1000.0) from finished where duration_ms is not null), 0),
     'diagnoses_failed_1h', (select count(*) from finished where status = 'failed'),
-    -- Falha do LLM sobre os Diagnósticos que chamaram o LLM (reserva de Cota, #31).
+    -- LLM failure on the Diagnoses that called the LLM (Quota reservation, #31).
     'llm_error_rate_1h', coalesce((select (count(*) filter (where status = 'failed_llm'))::float
       / nullif(count(*), 0) from finished where used_llm), 0),
     'llm_tokens_1h', coalesce((select sum(input_tokens + output_tokens) from soren.usage_llm
@@ -3667,9 +3667,9 @@ begin
   counts := jsonb_build_object(
     'storage_objects', storage_objects,
     'vault_secrets', secrets,
-    -- Para a verificação conferir o Vault depois (o nome do segredo leva o id do Conector).
+    -- So the check can look in the Vault later (the secret name carries the Connector id).
     'connectors', (select coalesce(jsonb_agg(c.id), '[]') from soren.connectors c where c.tenant_id = tenant),
-    -- Webhooks de Slack e Teams (#41): o nome do segredo leva o id do canal.
+    -- Slack and Teams webhooks (#41): the secret name carries the channel id.
     'notification_channels', (select coalesce(jsonb_agg(n.id), '[]') from soren.notification_channels n
       where n.tenant_id = tenant),
     'events', (select count(*) from soren.events e where e.tenant_id = tenant),
@@ -3679,7 +3679,7 @@ begin
     'memberships', (select count(*) from soren.memberships m where m.tenant_id = tenant)
   );
   delete from soren.user_active_tenant u where u.tenant_id = tenant;
-  -- A fila do Dashboard (#21) não tem FK de propósito; sai à mão.
+  -- The Dashboard queue (#21) has no FK on purpose; it is cleared by hand.
   delete from soren.execution_stats_dirty d where d.tenant_id = tenant;
   delete from soren.tenants t where t.id = tenant;
   insert into soren.deletion_receipts (tenant_id, requested_by, requested_at, removed)
@@ -3715,7 +3715,7 @@ begin
   get diagnostics removed = row_count;
   counts := counts || jsonb_build_object('events', removed);
 
-  -- A sobrevivente leva as fundidas junto (cascade): nenhuma das duas pode estar num Incidente.
+  -- The survivor takes the merged ones along (cascade): neither may sit in an Incident.
   delete from soren.executions x
   where x.tenant_id = tenant and x.merged_into is null and x.last_event_at < events_cutoff
     and not exists (
@@ -3996,8 +3996,8 @@ CREATE FUNCTION soren.read_diagnosis(target uuid) RETURNS jsonb
       ) order by h.rank)
       from soren.diagnosis_hypotheses h where h.diagnosis_id = d.id
     ), '[]'::jsonb),
-    -- Da Regra, o primeiro Evento que ela apontou, com o instante: o link leva a consulta do
-    -- Evento direto à partição dele.
+    -- From the Rule, the first Event it pointed at, with the instant: the link takes the query
+    -- of the Event straight to its partition.
     'evidence', coalesce((
       select jsonb_agg(jsonb_build_object(
         'rank', e.rank, 'kind', e.kind,
@@ -4213,8 +4213,8 @@ CREATE FUNCTION soren.read_incident_detail(target uuid) RETURNS jsonb
       where h.tenant_id = n.tenant_id and h.incident_id = n.id
     ), '[]'::jsonb),
     'knowledge_document_id', k.document,
-    -- A regra de soren.promote_incident_to_knowledge: resolvido, a versão final mais nova aceita
-    -- ou corrigida, e ainda fora da Base.
+    -- The rule of soren.promote_incident_to_knowledge: once resolved, the newest final version
+    -- accepted or corrected, and still out of the Knowledge base.
     'promotable', k.document is null and n.status = 'resolved' and exists (
       select 1 from soren.diagnosis_feedback f
       where f.diagnosis_id = (
@@ -4378,7 +4378,7 @@ CREATE FUNCTION soren.refresh_execution_stats(batch integer DEFAULT 5000) RETURN
     from per_category
     group by tenant_id, integration_id, hour
   ),
-  -- Hora sem Execução nenhuma (todas fundidas ou movidas) fica zerada, não some.
+  -- An hour with no Execution at all (all merged or moved) stays at zero, it does not vanish.
   hourly as (
     select t.tenant_id, t.integration_id, t.hour,
       coalesce(c.total, 0) as total, coalesce(c.failed, 0) as failed,
@@ -4464,7 +4464,7 @@ begin
   if not found then
     raise no_data_found using message = 'domínio não encontrado';
   end if;
-  -- Sem domínio verificado, "Exigir SSO" não tem a quem valer.
+  -- With no verified domain, "Require SSO" has no one to apply to.
   update soren.sso_connections c set require_sso = false
   where c.tenant_id = tenant and not exists (
     select 1 from soren.sso_domains d where d.tenant_id = tenant and d.verified_at is not null);
@@ -4508,7 +4508,7 @@ begin
   if connector_row.status in ('paused', 'disabled') then
     raise exception 'Conector pausado ou desativado' using errcode = 'DR007';
   end if;
-  -- Com uma Sincronização em curso, o worker descartaria o pedido: melhor dizer agora.
+  -- With a Sync in progress the worker would drop the request: better to say so now.
   if exists (
     select 1 from soren.connector_syncs s
     where s.tenant_id = connector_row.tenant_id and s.connector_id = connector_row.id
@@ -4693,7 +4693,7 @@ CREATE FUNCTION soren.request_ticket(target uuid, provider text DEFAULT 'jira'::
 declare
   tenant uuid := soren.current_tenant_id();
 begin
-  -- Papel lido da tabela, não do JWT (a claim pode estar atrasada depois de um rebaixamento).
+  -- Role read from the table, not the JWT (the claim can lag after a demotion).
   if not soren.has_member_role('owner', 'admin', 'analyst') then
     raise insufficient_privilege using message = 'exige Analyst ou acima';
   end if;
@@ -5171,7 +5171,7 @@ declare
     where d.tenant_id = tenant and d.verified_at is not null
       and d.domain = split_part(scim_revoke.user_name, '@', 2));
 begin
-  -- Pelo índice `users_instance_id_email_idx` do Auth: a tabela é do projeto inteiro.
+  -- Through the Auth `users_instance_id_email_idx` index: the table belongs to the whole project.
   for target in
     select u.id from auth.users u
     where u.instance_id = '00000000-0000-0000-0000-000000000000' and lower(u.email) = scim_revoke.user_name
@@ -5433,7 +5433,7 @@ declare
   tenant uuid := soren.current_tenant_id();
   item record;
 begin
-  -- Quem importa (o Papel lido da tabela, não do JWT).
+  -- Who imports (the Role read from the table, not the JWT).
   if tenant is null or not soren.has_member_role('owner', 'admin', 'analyst') then
     raise insufficient_privilege using message = 'Papel não importa logs';
   end if;
@@ -5552,8 +5552,8 @@ begin
   values (tenant, set_retention_policy.data_class, days, auth.uid())
   on conflict on constraint retention_policies_tenant_id_data_class_key
   do update set days = excluded.days, updated_by = excluded.updated_by;
-  -- Os Logs brutos já aceitos passam a vencer pela política nova (o upload pendente, de 1 dia,
-  -- e o recusado não mudam).
+  -- Raw Logs already accepted now expire under the new policy (the pending upload, of 1 day,
+  -- and the rejected one do not change).
   if set_retention_policy.data_class = 'raw_logs' then
     update soren.raw_log_objects r set expires_at = r.created_at + make_interval(days => days)
     where r.tenant_id = tenant and r.expires_at > r.created_at + interval '2 days';
@@ -5661,7 +5661,7 @@ begin
   set provider_id = coalesce(set_sso_provider.provider, c.provider_id), status = set_sso_provider.status,
     last_error = left(set_sso_provider.error, 500)
   where c.id = connection;
-  -- Falso: o Owner desligou o SSO enquanto a plataforma registrava. Quem chamou remove o provedor.
+  -- False: the Owner turned the SSO off while the platform was recording. The caller removes the provider.
   return found;
 end;
 $$;
@@ -5752,8 +5752,8 @@ begin
       where s.tenant_id = found_connection.tenant_id and s.user_name = email and not s.active) then
     raise exception 'desativado no IdP' using errcode = 'DR104';
   end if;
-  -- Os grupos vêm da identidade do provedor, que só o Auth grava no login pelo IdP. O
-  -- `raw_user_meta_data` fica de fora: o próprio Usuário escreve nele (`auth.updateUser`).
+  -- The groups come from the provider identity, which only Auth writes on IdP sign-in. The
+  -- `raw_user_meta_data` stays out: the User writes in it themselves (`auth.updateUser`).
   select coalesce(
       (select i.identity_data -> 'custom_claims' -> 'groups' from auth.identities i
         where i.user_id = me and i.provider = 'sso:' || idp::text limit 1),
@@ -5767,7 +5767,7 @@ begin
   has_mapping := exists (
     select 1 from soren.sso_group_roles g where g.tenant_id = found_connection.tenant_id);
   if not has_mapping and existing is not null then
-    -- Sem nenhum grupo mapeado, o IdP não manda nos Papéis: o que foi dado na tela fica.
+    -- With no group mapped the IdP does not rule the Roles: what was set on screen stays.
     chosen := existing;
   else
     select g.role into chosen
@@ -5778,8 +5778,8 @@ begin
     chosen := coalesce(chosen, found_connection.default_role);
   end if;
   if chosen is null then
-    -- Saiu dos grupos mapeados: perde o Vínculo (o Owner, atribuído na tela, fica). Sem
-    -- exceção aqui: ela desfaria a remoção. Quem chama lê "nenhuma linha" como sem acesso.
+    -- Gone from the mapped groups: loses the membership (the Owner, set on screen, stays).
+    -- No exception here: it would undo the removal. The caller reads "no rows" as no access.
     delete from soren.memberships m
     where m.tenant_id = found_connection.tenant_id and m.user_id = me and m.role <> 'owner';
     return query
@@ -5788,14 +5788,14 @@ begin
     return;
   end if;
   if existing is null then
-    -- Gente nova ocupa vaga: o gatilho de cota do plano vale aqui (DR051).
+    -- New people take a seat: the plan quota trigger applies here (DR051).
     insert into public.organization_members (org_id, user_id, role)
     values (found_connection.tenant_id, me, 'member') on conflict do nothing;
     insert into soren.memberships (tenant_id, user_id, role)
     values (found_connection.tenant_id, me, chosen);
   elsif existing not in ('owner', chosen) then
-    -- `update`, não `insert ... on conflict`: este dispararia o gatilho de cota para quem já
-    -- tem vaga, e ninguém entraria com a Organização no limite.
+    -- `update`, not `insert ... on conflict`: the latter would fire the quota trigger for
+    -- whoever already has a seat, and no one would join with the Organization at the limit.
     update soren.memberships m set role = chosen
     where m.tenant_id = found_connection.tenant_id and m.user_id = me;
   end if;
@@ -5910,7 +5910,7 @@ begin
   if current.status not in ('published', 'inconclusive', 'failed_llm') then
     raise exception 'Diagnóstico ainda não publicado' using errcode = 'DR021';
   end if;
-  -- Só a versão mais nova publicada: revisar versão superada distorce as métricas do piloto.
+  -- Only the newest published version: reviewing a superseded one skews the pilot metrics.
   if exists (
     select 1 from soren.diagnoses d
     where d.tenant_id = tenant and d.incident_id = current.incident_id
@@ -5935,7 +5935,7 @@ begin
   if submit_diagnosis_feedback.verdict in ('accepted', 'corrected') then
     update soren.diagnoses d set requires_human_review = false where d.id = target;
   end if;
-  -- Quem (actor_id), o veredito e a versão.
+  -- Who (actor_id), the verdict and the version.
   insert into soren.audit_logs (tenant_id, actor_type, actor_id, action, resource_type, resource_id, after)
   values (tenant, 'user', auth.uid(), 'diagnosis.reviewed', 'diagnosis', target::text,
     jsonb_build_object('verdict', submit_diagnosis_feedback.verdict, 'version', current.version,
@@ -6061,7 +6061,7 @@ begin
   set name = coalesce(update_connector.name, c.name),
       config = coalesce(update_connector.config, c.config),
       sync_interval_seconds = coalesce(update_connector.sync_interval_seconds, c.sync_interval_seconds),
-      -- Config nova: a próxima coleta recomeça do zero (a deduplicação cobre o que repetir).
+      -- New config: the next collection starts over from zero (deduplication covers repeats).
       checkpoint = case when update_connector.config is null then c.checkpoint end,
       config_version = c.config_version + case when update_connector.config is null then 0 else 1 end
   where c.id = connector_row.id;
@@ -6159,7 +6159,7 @@ begin
     url = coalesce(update_webhook.url, w.url),
     events = coalesce(update_webhook.events, w.events),
     enabled = coalesce(update_webhook.enabled, w.enabled),
-    -- Religar zera as falhas e o motivo do desligamento.
+    -- Turning it back on resets the failures and the switch-off reason.
     failure_count = case when update_webhook.enabled then 0 else w.failure_count end,
     disabled_reason = case when update_webhook.enabled then null else w.disabled_reason end
   where w.id = target and w.tenant_id = tenant;
@@ -6240,7 +6240,7 @@ begin
   if not exists (select 1 from soren.sso_domains d where d.id = target and d.tenant_id = tenant) then
     raise no_data_found using message = 'domínio não encontrado';
   end if;
-  -- A consulta ao DNS é da plataforma (worker): a Organização não marca o próprio domínio.
+  -- The DNS query belongs to the platform (worker): the Organization does not claim its own domain.
   insert into soren.outbox_messages (tenant_id, topic, payload)
   values (tenant, 'sso.domain', jsonb_build_object('domain_id', target));
 end;
@@ -6375,7 +6375,7 @@ begin
       ) order by r.name)
       from soren.alert_rules r
     ), '[]'::jsonb),
-    -- O webhook do Slack e do Teams está no Vault; `config` não o leva.
+    -- The Slack and Teams webhook lives in the Vault; `config` does not carry it.
     'channels', coalesce((
       select jsonb_agg(jsonb_build_object(
         'id', c.id, 'type', c.type, 'name', c.name, 'config', c.config, 'created_at', c.created_at
@@ -6576,7 +6576,7 @@ begin
     ),
     'mttr_baseline_minutes', baseline,
     'mttr_vs_baseline', soren.read_change(mttr.current_value, baseline),
-    -- Série completa, em UTC: intervalo sem falha aparece como zero, não some.
+    -- Full series, in UTC: an interval with no failure shows as zero, it does not vanish.
     'failures', coalesce((
       with series as (
         select generate_series(
@@ -6721,7 +6721,7 @@ begin
 
   return summary || jsonb_build_object(
     'rules', rules,
-    -- O intervalo da Execução leva o Postgres só às partições dela.
+    -- The Execution interval takes Postgres only to its partitions.
     'events', coalesce((
       select jsonb_agg(jsonb_build_object(
         'id', e.id, 'timestamp', e.timestamp, 'severity', e.severity, 'operation', e.operation,
@@ -6885,7 +6885,7 @@ begin
       ) order by t.created_at)
       from soren.incident_tickets t where t.incident_id = target
     ), '[]'::jsonb),
-    -- A credencial (Vault) e o segredo do webhook ficam fora: as colunas são as do GRANT.
+    -- The credential (Vault) and the webhook secret stay out: the columns are the GRANT's.
     'jira', case when itsm then (
       select jsonb_build_object(
         'status', c.status, 'sites', c.sites, 'cloud_id', c.cloud_id, 'site_url', c.site_url,
@@ -7006,7 +7006,7 @@ begin
   return jsonb_build_object(
     'items', rows,
     'next_cursor', case when more then jsonb_build_object('at', last_item -> 'last_seen_at', 'id', last_item -> 'id') end,
-    -- Os chips só usam as contagens da primeira página.
+    -- The chips use only the first page counts.
     'counts', case when incidents.cursor_at is null then coalesce((
       select jsonb_object_agg(c.status, c.total) from (
         select n.status, count(*)::int as total from soren.incidents n
@@ -7129,7 +7129,7 @@ begin
     ), '[]'::jsonb),
     'active_tenant_id', active,
     'active_role', case when active is not null then auth.jwt() ->> 'tenant_role' end,
-    -- A Organização do JWT exige MFA e esta sessão não o tem: o site manda configurar.
+    -- The JWT Organization requires MFA and this session lacks it: the site sends them to set it up.
     'mfa_required', soren.access_problem() is not distinct from 'mfa_required'
   );
 end;
@@ -9391,7 +9391,7 @@ COMMENT ON COLUMN soren.tenants.auto_diagnose_critical IS 'Diagnóstico híbrido
 -- Name: COLUMN tenants.require_mfa; Type: COMMENT; Schema: soren; Owner: -
 --
 
-COMMENT ON COLUMN soren.tenants.require_mfa IS 'Exige o segundo fator (aal2) de todos os Papéis para ler e gravar na Organização (#49).';
+COMMENT ON COLUMN soren.tenants.require_mfa IS 'Exige o second factor (aal2) de todos os Papéis para ler e gravar na Organização (#49).';
 
 
 --
@@ -14830,31 +14830,31 @@ ALTER TABLE ONLY soren.webhooks
 ALTER TABLE public.admins ENABLE ROW LEVEL SECURITY;
 
 --
--- Name: profiles dono lê; Type: POLICY; Schema: public; Owner: -
+-- Name: profiles owner reads; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY "dono lê" ON public.profiles FOR SELECT TO authenticated USING ((user_id = ( SELECT auth.uid() AS uid)));
-
-
---
--- Name: profiles dono muda; Type: POLICY; Schema: public; Owner: -
---
-
-CREATE POLICY "dono muda" ON public.profiles FOR UPDATE TO authenticated USING ((user_id = ( SELECT auth.uid() AS uid))) WITH CHECK ((user_id = ( SELECT auth.uid() AS uid)));
+CREATE POLICY "owner reads" ON public.profiles FOR SELECT TO authenticated USING ((user_id = ( SELECT auth.uid() AS uid)));
 
 
 --
--- Name: organization_members membro lê; Type: POLICY; Schema: public; Owner: -
+-- Name: profiles owner updates; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY "membro lê" ON public.organization_members FOR SELECT TO authenticated USING ((( SELECT public.org_role(organization_members.org_id) AS org_role) IS NOT NULL));
+CREATE POLICY "owner updates" ON public.profiles FOR UPDATE TO authenticated USING ((user_id = ( SELECT auth.uid() AS uid))) WITH CHECK ((user_id = ( SELECT auth.uid() AS uid)));
 
 
 --
--- Name: organizations membro lê; Type: POLICY; Schema: public; Owner: -
+-- Name: organization_members member reads; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY "membro lê" ON public.organizations FOR SELECT TO authenticated USING ((( SELECT public.org_role(organizations.id) AS org_role) IS NOT NULL));
+CREATE POLICY "member reads" ON public.organization_members FOR SELECT TO authenticated USING ((( SELECT public.org_role(organization_members.org_id) AS org_role) IS NOT NULL));
+
+
+--
+-- Name: organizations member reads; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "member reads" ON public.organizations FOR SELECT TO authenticated USING ((( SELECT public.org_role(organizations.id) AS org_role) IS NOT NULL));
 
 
 --
@@ -14882,45 +14882,45 @@ ALTER TABLE public.organizations ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
 
 --
--- Name: organization_invites quem gere ou foi convidado lê; Type: POLICY; Schema: public; Owner: -
+-- Name: organization_invites manager or invitee reads; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY "quem gere ou foi convidado lê" ON public.organization_invites FOR SELECT TO authenticated USING (((( SELECT public.org_role(organization_invites.org_id) AS org_role) = ANY (ARRAY['owner'::text, 'maintainer'::text])) OR (invited_user_id = ( SELECT auth.uid() AS uid)) OR ((email IS NOT NULL) AND (email = ( SELECT public.my_confirmed_email() AS my_confirmed_email)))));
-
-
---
--- Name: admins segundo fator; Type: POLICY; Schema: public; Owner: -
---
-
-CREATE POLICY "segundo fator" ON public.admins AS RESTRICTIVE TO authenticated USING (( SELECT public.second_factor_ok() AS second_factor_ok)) WITH CHECK (( SELECT public.second_factor_ok() AS second_factor_ok));
+CREATE POLICY "manager or invitee reads" ON public.organization_invites FOR SELECT TO authenticated USING (((( SELECT public.org_role(organization_invites.org_id) AS org_role) = ANY (ARRAY['owner'::text, 'maintainer'::text])) OR (invited_user_id = ( SELECT auth.uid() AS uid)) OR ((email IS NOT NULL) AND (email = ( SELECT public.my_confirmed_email() AS my_confirmed_email)))));
 
 
 --
--- Name: organization_invites segundo fator; Type: POLICY; Schema: public; Owner: -
+-- Name: admins second factor; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY "segundo fator" ON public.organization_invites AS RESTRICTIVE TO authenticated USING (( SELECT public.second_factor_ok() AS second_factor_ok)) WITH CHECK (( SELECT public.second_factor_ok() AS second_factor_ok));
-
-
---
--- Name: organization_members segundo fator; Type: POLICY; Schema: public; Owner: -
---
-
-CREATE POLICY "segundo fator" ON public.organization_members AS RESTRICTIVE TO authenticated USING (( SELECT public.second_factor_ok() AS second_factor_ok)) WITH CHECK (( SELECT public.second_factor_ok() AS second_factor_ok));
+CREATE POLICY "second factor" ON public.admins AS RESTRICTIVE TO authenticated USING (( SELECT public.second_factor_ok() AS second_factor_ok)) WITH CHECK (( SELECT public.second_factor_ok() AS second_factor_ok));
 
 
 --
--- Name: organizations segundo fator; Type: POLICY; Schema: public; Owner: -
+-- Name: organization_invites second factor; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY "segundo fator" ON public.organizations AS RESTRICTIVE TO authenticated USING (( SELECT public.second_factor_ok() AS second_factor_ok)) WITH CHECK (( SELECT public.second_factor_ok() AS second_factor_ok));
+CREATE POLICY "second factor" ON public.organization_invites AS RESTRICTIVE TO authenticated USING (( SELECT public.second_factor_ok() AS second_factor_ok)) WITH CHECK (( SELECT public.second_factor_ok() AS second_factor_ok));
 
 
 --
--- Name: profiles segundo fator; Type: POLICY; Schema: public; Owner: -
+-- Name: organization_members second factor; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY "segundo fator" ON public.profiles AS RESTRICTIVE TO authenticated USING (( SELECT public.second_factor_ok() AS second_factor_ok)) WITH CHECK (( SELECT public.second_factor_ok() AS second_factor_ok));
+CREATE POLICY "second factor" ON public.organization_members AS RESTRICTIVE TO authenticated USING (( SELECT public.second_factor_ok() AS second_factor_ok)) WITH CHECK (( SELECT public.second_factor_ok() AS second_factor_ok));
+
+
+--
+-- Name: organizations second factor; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "second factor" ON public.organizations AS RESTRICTIVE TO authenticated USING (( SELECT public.second_factor_ok() AS second_factor_ok)) WITH CHECK (( SELECT public.second_factor_ok() AS second_factor_ok));
+
+
+--
+-- Name: profiles second factor; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "second factor" ON public.profiles AS RESTRICTIVE TO authenticated USING (( SELECT public.second_factor_ok() AS second_factor_ok)) WITH CHECK (( SELECT public.second_factor_ok() AS second_factor_ok));
 
 
 --
@@ -19867,8 +19867,8 @@ ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public GRANT ALL ON TABLES 
 
 ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA soren GRANT ALL ON TABLES TO service_role;
 
--- Busca por embedding: o índice cobre as duas dimensões que os modelos usam
--- (1024 e 768). Ficam depois das tabelas porque dependem da extensão `vector`.
+-- Embedding search: the index covers the two dimensions the models use
+-- (1024 and 768). They come after the tables because they depend on the `vector` extension.
 CREATE INDEX knowledge_chunks_voyage_idx ON soren.knowledge_chunks
   USING hnsw ((embedding::extensions.vector(1024)) extensions.vector_cosine_ops)
   WHERE embedding_model = 'voyage-3';
@@ -19883,13 +19883,13 @@ CREATE INDEX global_knowledge_chunks_vertex_idx ON soren.global_knowledge_chunks
   WHERE embedding_model = 'text-embedding-005';
 
 --
--- Políticas do Storage (buckets dos logs crus, da Base de conhecimento, dos
--- Relatórios e dos avatares)
+-- Storage policies (buckets of the raw logs, of the Knowledge base, of the
+-- Reports and of the avatars)
 --
-CREATE POLICY "avatars: dono apaga" ON storage.objects AS Permissive FOR DELETE TO authenticated USING (((bucket_id = 'avatars'::text) AND ((storage.foldername(name))[1] = (( SELECT auth.uid() AS uid))::text) AND ( SELECT public.second_factor_ok() AS second_factor_ok)));
-CREATE POLICY "avatars: dono envia" ON storage.objects AS Permissive FOR INSERT TO authenticated WITH CHECK (((bucket_id = 'avatars'::text) AND ((storage.foldername(name))[1] = (( SELECT auth.uid() AS uid))::text) AND ( SELECT public.second_factor_ok() AS second_factor_ok)));
-CREATE POLICY "avatars: dono lista" ON storage.objects AS Permissive FOR SELECT TO authenticated USING (((bucket_id = 'avatars'::text) AND ((storage.foldername(name))[1] = (( SELECT auth.uid() AS uid))::text) AND ( SELECT public.second_factor_ok() AS second_factor_ok)));
-CREATE POLICY "avatars: dono troca" ON storage.objects AS Permissive FOR UPDATE TO authenticated USING (((bucket_id = 'avatars'::text) AND ((storage.foldername(name))[1] = (( SELECT auth.uid() AS uid))::text) AND ( SELECT public.second_factor_ok() AS second_factor_ok))) WITH CHECK (((bucket_id = 'avatars'::text) AND ((storage.foldername(name))[1] = (( SELECT auth.uid() AS uid))::text) AND ( SELECT public.second_factor_ok() AS second_factor_ok)));
+CREATE POLICY "avatars: owner deletes" ON storage.objects AS Permissive FOR DELETE TO authenticated USING (((bucket_id = 'avatars'::text) AND ((storage.foldername(name))[1] = (( SELECT auth.uid() AS uid))::text) AND ( SELECT public.second_factor_ok() AS second_factor_ok)));
+CREATE POLICY "avatars: owner uploads" ON storage.objects AS Permissive FOR INSERT TO authenticated WITH CHECK (((bucket_id = 'avatars'::text) AND ((storage.foldername(name))[1] = (( SELECT auth.uid() AS uid))::text) AND ( SELECT public.second_factor_ok() AS second_factor_ok)));
+CREATE POLICY "avatars: owner lists" ON storage.objects AS Permissive FOR SELECT TO authenticated USING (((bucket_id = 'avatars'::text) AND ((storage.foldername(name))[1] = (( SELECT auth.uid() AS uid))::text) AND ( SELECT public.second_factor_ok() AS second_factor_ok)));
+CREATE POLICY "avatars: owner replaces" ON storage.objects AS Permissive FOR UPDATE TO authenticated USING (((bucket_id = 'avatars'::text) AND ((storage.foldername(name))[1] = (( SELECT auth.uid() AS uid))::text) AND ( SELECT public.second_factor_ok() AS second_factor_ok))) WITH CHECK (((bucket_id = 'avatars'::text) AND ((storage.foldername(name))[1] = (( SELECT auth.uid() AS uid))::text) AND ( SELECT public.second_factor_ok() AS second_factor_ok)));
 CREATE POLICY soren_knowledge_delete ON storage.objects AS Permissive FOR DELETE TO authenticated USING (((bucket_id = 'soren-knowledge'::text) AND ((storage.foldername(name))[1] = (( SELECT soren.current_tenant_id() AS current_tenant_id))::text) AND ( SELECT soren.has_member_role(VARIADIC ARRAY['owner'::text, 'admin'::text, 'analyst'::text]) AS has_member_role)));
 CREATE POLICY soren_knowledge_insert ON storage.objects AS Permissive FOR INSERT TO authenticated WITH CHECK (((bucket_id = 'soren-knowledge'::text) AND ((storage.foldername(name))[1] = (( SELECT soren.current_tenant_id() AS current_tenant_id))::text) AND ( SELECT soren.has_member_role(VARIADIC ARRAY['owner'::text, 'admin'::text, 'analyst'::text]) AS has_member_role) AND (EXISTS ( SELECT 1
    FROM soren.knowledge_documents d

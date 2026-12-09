@@ -1,5 +1,5 @@
--- Leituras do site direto no Supabase : o schema `soren_read`, exposto
--- na API de dados, e a Organização do JWT que só vale com Vínculo vivo.
+-- Site reads straight on Supabase: the `soren_read` schema, exposed
+-- in the data API, and the JWT Organization, which only counts with a live membership.
 begin;
 \ir ../helpers/tenancy.psql
 select plan(28);
@@ -31,35 +31,35 @@ insert into soren.incidents (id, tenant_id, integration_id, title, category, sev
    'Timeout do GCP', 'timeout', 'high', 'open', 'INT-002', '2026.10.1', now() - interval '2 hours', now() - interval '30 minutes', 9, null, null);
 
 select has_schema('soren_read', 'schema soren_read existe');
-select is(has_schema_privilege('anon', 'soren_read', 'usage'), false, 'anon não usa soren_read');
+select is(has_schema_privilege('anon', 'soren_read', 'usage'), false, 'anon cannot use soren_read');
 select is(has_schema_privilege('authenticated', 'soren_read', 'usage'), true, 'authenticated usa soren_read');
 select is(
   (select array_agg(p.proname::text order by p.proname::text) from pg_proc p
    join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'soren_read'),
   array['agents', 'alerts', 'connector', 'connectors', 'correlation_mappings', 'dashboard', 'event', 'execution', 'executions', 'imports', 'incident', 'incident_report', 'incidents', 'integrations', 'knowledge', 'me', 'members', 'sanitization', 'usage', 'webhooks'],
-  'a API de dados só oferece uma função por tela (os auxiliares ficam em soren)'
+  'the data API offers one function per screen (the helpers stay in soren)'
 );
 
 -- /me
 select tests.authenticate_as('00000000-0000-4000-8000-00000043a001', '00000000-0000-4000-8000-0000004300a1', 'owner', 'aal2');
-select is(soren_read.me() ->> 'active_tenant_id', '00000000-0000-4000-8000-0000004300a1', 'me: Organização ativa do JWT');
-select is(soren_read.me() ->> 'active_role', 'owner', 'me: Papel ativo do JWT');
-select is(jsonb_array_length(soren_read.me() -> 'organizations'), 1, 'me: só as Organizações com Vínculo');
-select is(soren_read.me() -> 'organizations' -> 0 ->> 'role', 'owner', 'me: Papel de cada Organização');
+select is(soren_read.me() ->> 'active_tenant_id', '00000000-0000-4000-8000-0000004300a1', 'me: active Organization of the JWT');
+select is(soren_read.me() ->> 'active_role', 'owner', 'me: active Role of the JWT');
+select is(jsonb_array_length(soren_read.me() -> 'organizations'), 1, 'me: only the Organizations with a membership');
+select is(soren_read.me() -> 'organizations' -> 0 ->> 'role', 'owner', 'me: Role in each Organization');
 select is(jsonb_typeof(soren_read.me() -> 'available_organizations'), 'array', 'me: disponíveis do Soren');
 
--- Painel
-select is((soren_read.dashboard('24h') -> 'executions' ->> 'value')::int, 10, 'painel: Execuções do período, só da Organização');
+-- Dashboard
+select is((soren_read.dashboard('24h') -> 'executions' ->> 'value')::int, 10, 'dashboard: Executions of the period, only its own Organization');
 select is((soren_read.dashboard('24h') -> 'executions' ->> 'previous')::int, 5, 'painel: período anterior');
 select is((soren_read.dashboard('24h') -> 'error_rate' ->> 'value')::numeric, 0.2, 'painel: taxa de erro');
 select is((soren_read.dashboard('24h') ->> 'open_incidents')::int, 1, 'painel: Incidentes abertos');
-select is(soren_read.dashboard('24h') -> 'critical_incident' ->> 'title', 'Token expirado', 'painel: Incidente crítico');
+select is(soren_read.dashboard('24h') -> 'critical_incident' ->> 'title', 'Token expirado', 'dashboard: critical Incident');
 select is(soren_read.dashboard('24h') -> 'failures_by_category' -> 0 ->> 'category', 'auth', 'painel: falhas por categoria');
 select is(jsonb_array_length(soren_read.dashboard('24h') -> 'failures'), 25, 'painel: série de 24 h com as horas vazias');
 select throws_ok($$select soren_read.dashboard('1y')$$, '22023', null, 'painel: período inválido é recusado');
 
--- Incidentes
-select is(jsonb_array_length(soren_read.incidents() -> 'items'), 2, 'incidentes: só os da Organização');
+-- Incidents
+select is(jsonb_array_length(soren_read.incidents() -> 'items'), 2, 'incidents: only its own Organization');
 select is((soren_read.incidents() -> 'counts' ->> 'open')::int, 1, 'incidentes: contagem por status');
 select is(soren_read.incidents(status => array['resolved']) -> 'items' -> 0 ->> 'title', 'Campo obrigatório', 'incidentes: filtro de status');
 select throws_ok(
@@ -76,25 +76,25 @@ select ok(
   'incidentes: página seguinte pelo cursor'
 );
 
--- Vínculo removido: o JWT ainda traz a Organização, mas nada é lido (nem pelo RLS, nem pelo Realtime).
+-- Membership removed: the JWT still carries the Organization, but nothing is read (neither by RLS nor by Realtime).
 select tests.clear_authentication();
 delete from soren.memberships where user_id = '00000000-0000-4000-8000-00000043b001';
 select tests.authenticate_as('00000000-0000-4000-8000-00000043b001', '00000000-0000-4000-8000-0000004300a1', 'viewer', 'aal1');
-select is(soren.current_tenant_id(), null, 'sem Vínculo, a Organização do JWT não vale');
-select is((select count(*) from soren.incidents), 0::bigint, 'sem Vínculo, o RLS não devolve Incidentes');
-select throws_ok($$select soren_read.dashboard('24h')$$, 'DR110', null, 'sem Vínculo, o painel é recusado');
+select is(soren.current_tenant_id(), null, 'with no membership the JWT Organization does not count');
+select is((select count(*) from soren.incidents), 0::bigint, 'with no membership RLS returns no Incidents');
+select throws_ok($$select soren_read.dashboard('24h')$$, 'DR110', null, 'with no membership the dashboard is refused');
 
--- Worker (claim do tenant sem Usuário) continua lendo pela Organização.
+-- A worker (tenant claim with no User) keeps reading through the Organization.
 select tests.clear_authentication();
 select set_config('request.jwt.claims', '{"role": "authenticated", "tenant_id": "00000000-0000-4000-8000-0000004300a1"}', true);
 set local role authenticated;
-select is((select count(*) from soren.incidents), 2::bigint, 'worker sem Usuário segue lendo a Organização');
+select is((select count(*) from soren.incidents), 2::bigint, 'a worker with no User keeps reading the Organization');
 
--- service_role (workers em jobs de plataforma) avalia a Organização sem erro de permissão.
+-- service_role (workers in platform jobs) evaluates the Organization with no permission error.
 select tests.clear_authentication();
 set local role service_role;
 select lives_ok($$select soren.current_tenant_id()$$, 'service_role avalia current_tenant_id');
-select is(soren.current_tenant_id(), null, 'service_role sem claim não tem Organização');
+select is(soren.current_tenant_id(), null, 'service_role with no claim has no Organization');
 reset role;
 
 select * from finish();

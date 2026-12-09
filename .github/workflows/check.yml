@@ -1,19 +1,19 @@
-# Confere as migrations e os testes de um PR antes do merge:
-#   - dois arquivos com o mesmo carimbo de data (threads em paralelo) são
-#     rejeitados pelo `db push`;
-#   - a baseline e as migrations seguintes sobem do zero num Postgres local e os
-#     testes pgTAP de `tests/` passam contra elas;
-#   - `db push --dry-run` contra o projeto mostra o que o deploy vai aplicar e
-#     falha se uma migration nova ficou com data anterior à última já aplicada.
+# Checks the migrations and the tests of a PR before the merge:
+#   - two files with the same timestamp (parallel threads) are rejected by
+#     `db push`;
+#   - the baseline and the migrations after it go from zero into a local
+#     Postgres, and the pgTAP tests in `tests/` pass against them;
+#   - `db push --dry-run` against the project shows what the deploy would apply
+#     and fails if a new migration sits before the last applied one.
 #
-# Este workflow não aplica nada em nenhum projeto: o `db push` é `--dry-run`
-# (só imprime o plano, não executa) e os testes rodam no banco local do runner.
-# O `link` guarda o vínculo só no workspace do runner. Quem publica é o
-# workflow `Deploy`, só quando alguém o dispara à mão.
+# This workflow writes nothing to any project: `db push` is `--dry-run` (it only
+# prints the plan) and the tests run on the runner's local database. `link`
+# keeps the link only inside the runner workspace. Publishing is the `Deploy`
+# workflow, only when someone triggers it by hand.
 #
-# Usa os mesmos segredos do deploy; sem eles (PR de fork), só as duas primeiras
-# conferências rodam.
-name: Conferir migrations
+# It uses the same secrets as the deploy; without them (a fork PR), only the
+# first two checks run.
+name: Check migrations
 
 on:
   pull_request:
@@ -39,46 +39,47 @@ jobs:
         with:
           path: supabase
 
-      - name: Carimbos de data únicos
+      - name: Unique timestamps
         run: |
           dup=$(ls supabase/migrations | cut -d_ -f1 | sort | uniq -d)
           if [ -n "$dup" ]; then
-            echo "::error::Migrations com o mesmo carimbo de data: $dup"
+            echo "::error::Migrations with the same timestamp: $dup"
             exit 1
           fi
 
-      # Baixa a CLI direto do release, sem ação de terceiros.
-      - name: Instalar a Supabase CLI
+      # Downloads the CLI straight from the release, with no third-party action.
+      - name: Install the Supabase CLI
         if: env.SUPABASE_ACCESS_TOKEN != ''
         run: |
           curl -fsSL "https://github.com/supabase/cli/releases/download/v${SUPABASE_CLI_VERSION}/supabase_linux_amd64.tar.gz" \
             | sudo tar -xz -C /usr/local/bin supabase supabase-go
           supabase --version
 
-      # `--dry-run`: só lista o que o deploy aplicaria. Não escreve no projeto.
-      - name: Simular o deploy
+      # `--dry-run`: only lists what the deploy would apply. Writes nothing.
+      - name: Simulate the deploy
         if: env.SUPABASE_ACCESS_TOKEN != ''
         run: |
           project=$(sed -n 's/^project_id *= *"\(.*\)"/\1/p' supabase/config.toml)
-          # Segredo sem acesso ao projeto (token do projeto antigo, por exemplo)
-          # vira aviso, e não PR vermelho: conferir o plano é útil, bloquear não.
+          # A secret with no access to the project (a token from the old project,
+          # for instance) becomes a warning, not a red PR: checking the plan is
+          # useful, blocking is not.
           if ! supabase link --project-ref "$project"; then
-            echo "::warning::Sem acesso ao projeto $project com os segredos deste repositório: simulação do db push pulada."
+            echo "::warning::No access to project $project with this repository's secrets: db push simulation skipped."
             exit 0
           fi
-          # A senha do banco e o token do CLI são segredos separados: um pode
-          # valer e o outro não. Falha de autenticação vira aviso; erro de
-          # migration (ordem, carimbo) continua reprovando.
+          # The database password and the CLI token are separate secrets: one can
+          # be valid while the other is not. An authentication failure becomes a
+          # warning; a migration error (order, timestamp) still fails the job.
           out=$(supabase db push --linked --dry-run 2>&1) && { echo "$out"; exit 0; }
           echo "$out"
           if echo "$out" | grep -qiE 'password authentication failed|28P01|authentication failed|invalid access token'; then
-            echo "::warning::A senha do banco não abre o projeto $project: simulação do db push pulada.\\nAtualize o segredo SUPABASE_DB_PASSWORD para o projeto novo."
+            echo "::warning::The database password does not open project $project: db push simulation skipped.\nUpdate the SUPABASE_DB_PASSWORD secret for the new project."
             exit 0
           fi
           exit 1
 
   tests:
-    name: Testes pgTAP
+    name: pgTAP tests
     runs-on: ubuntu-latest
     env:
       SUPABASE_CLI_VERSION: 2.119.0
@@ -87,16 +88,16 @@ jobs:
         with:
           path: supabase
 
-      - name: Instalar a Supabase CLI
+      - name: Install the Supabase CLI
         run: |
           curl -fsSL "https://github.com/supabase/cli/releases/download/v${SUPABASE_CLI_VERSION}/supabase_linux_amd64.tar.gz" \
             | sudo tar -xz -C /usr/local/bin supabase supabase-go
           supabase --version
 
-      # Só o banco: a baseline sobe do zero, como num projeto novo. A extensão
-      # `vector` (pgvector) e o pgTAP vêm na imagem do Supabase.
-      - name: Subir o banco local
+      # Database only: the baseline goes from zero, as in a new project. The
+      # `vector` extension (pgvector) and pgTAP come in the Supabase image.
+      - name: Start the local database
         run: supabase db start
 
-      - name: Rodar os testes
+      - name: Run the tests
         run: supabase test db

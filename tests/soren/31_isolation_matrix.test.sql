@@ -1,7 +1,7 @@
--- Suíte de isolamento gerada por tabela (ticket #27). Para cada tabela de tenant, cada Papel da
--- Organização A (owner, admin, analyst, viewer) tenta ler, inserir, alterar e apagar linhas da
--- Organização B, e mover uma linha de A para B. Nada pode passar: o acesso é negado (42501) ou não
--- alcança nenhuma linha. A fixture põe dados de B em todas as tabelas, para a leitura valer.
+-- Isolation suite generated per table (ticket #27). For each tenant table, every Role of
+-- Organization A (owner, admin, analyst, viewer) tries to read, insert, update and delete rows of
+-- Organization B, and to move a row from A to B. Nothing may pass: access is denied (42501) or
+-- reaches no row. The fixture puts B data in every table, so the read means something.
 begin;
 \ir ../helpers/tenancy.psql
 
@@ -18,8 +18,8 @@ select tests.add_member('00000000-0000-4000-8000-00000000ac01', '00000000-0000-4
 select tests.add_member('00000000-0000-4000-8000-00000000ac01', '00000000-0000-4000-8000-0000000a0004', 'viewer');
 select tests.add_member('00000000-0000-4000-8000-00000000be01', '00000000-0000-4000-8000-0000000b0001', 'owner');
 
--- Dados de A e de B em todas as tabelas de tenant (como postgres, sem RLS): a leitura de B e a
--- transferência de uma linha de A para B precisam de linha dos dois lados.
+-- A and B data in every tenant table (as postgres, without RLS): the read of B and the
+-- transfer of a row from A to B need a row on both sides.
 select soren.ensure_event_partition('2026-11-02');
 
 create function pg_temp.seed(t uuid, owner uuid) returns void language plpgsql as $$
@@ -156,7 +156,7 @@ $$;
 select pg_temp.seed('00000000-0000-4000-8000-00000000ac01', '00000000-0000-4000-8000-0000000a0001');
 select pg_temp.seed('00000000-0000-4000-8000-00000000be01', '00000000-0000-4000-8000-0000000b0001');
 
--- Tabelas de tenant: todas com tenant_id, menos o catálogo e o controle (inventário no teste 30).
+-- Tenant tables: all with tenant_id, except the catalog and the control ones (inventory in test 30).
 create temporary table matrix_tables as
 select c.relname::text as name
 from pg_class c
@@ -172,7 +172,7 @@ insert into matrix_roles values
 
 grant select on matrix_tables, matrix_roles to authenticated;
 
--- Sonda: roda o comando com o papel atual e diz o que aconteceu, sem deixar efeito.
+-- Probe: runs the command with the current role and says what happened, leaving no effect.
 create function pg_temp.probe(command text) returns text language plpgsql as $$
 declare
   affected bigint;
@@ -211,7 +211,7 @@ select is(
 select is(
   (select array_agg(name order by name) from matrix_tables
    where pg_temp.visible(name, '00000000-0000-4000-8000-00000000ac01') = 'rows:0'),
-  null, 'e de A também: a transferência de A para B tem linha para tentar mover'
+  null, 'and of A too: the A to B transfer needs a row to try to move'
 );
 
 create temporary table matrix_results (role text, tbl text, operation text, outcome text);
@@ -245,7 +245,7 @@ $$;
 
 select ok(
   outcome in ('denied', 'rows:0'),
-  format('%s não alcança %s de outra Organização (%s): %s', role, tbl, operation, outcome)
+  format('%s cannot reach %s of another Organization (%s): %s', role, tbl, operation, outcome)
 )
 from matrix_results order by tbl, operation, role;
 

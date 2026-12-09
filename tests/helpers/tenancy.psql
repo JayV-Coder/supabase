@@ -1,5 +1,5 @@
--- Helpers de teste para simular usuários e a Organização ativa (claims do JWT).
--- Incluído pelos testes com `\ir ../helpers/tenancy.psql`; tudo é desfeito no rollback do teste.
+-- Test helpers to simulate users and the active Organization (JWT claims).
+-- Included by the tests with `\ir ../helpers/tenancy.psql`; the test rollback undoes everything.
 create extension if not exists pgtap with schema extensions;
 
 create schema if not exists tests;
@@ -16,7 +16,7 @@ begin
 end;
 $$;
 
--- Organização (public.organizations) habilitada no Soren.
+-- Organization (public.organizations) enabled for Soren.
 create or replace function tests.create_tenant(tenant_id uuid, slug text)
 returns uuid
 language plpgsql
@@ -29,7 +29,7 @@ begin
 end;
 $$;
 
--- Vínculo em public e Papel no Soren.
+-- Membership in public and Role in Soren.
 create or replace function tests.add_member(tenant_id uuid, user_id uuid, soren_role text)
 returns void
 language plpgsql
@@ -41,8 +41,8 @@ begin
 end;
 $$;
 
--- Passa a agir como `authenticated`, com as claims que o Custom Access Token Hook emite.
--- `aal` é o nível de garantia da sessão: aal2 depois de verificar o MFA.
+-- Starts acting as `authenticated`, with the claims the Custom Access Token Hook issues.
+-- `aal` is the session assurance level: aal2 after verifying MFA.
 create or replace function tests.authenticate_as(
   user_id uuid, tenant_id uuid, tenant_role text, aal text default 'aal1'
 )
@@ -58,7 +58,7 @@ begin
 end;
 $$;
 
--- Usuário autenticado sem Organização ativa (claims de tenant ausentes).
+-- Authenticated user with no active Organization (tenant claims absent).
 create or replace function tests.authenticate_without_tenant(user_id uuid)
 returns void
 language plpgsql

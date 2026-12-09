@@ -1,11 +1,11 @@
-# Projeto Supabase do Soren.
+# Supabase project of Soren.
 #
-# O `project_id` é o que o `supabase link` e o `db push` usam. O deploy é
-# manual (aba Actions → Deploy → Run workflow): nenhum push publica.
+# `project_id` is what `supabase link` and `db push` use. Deploy is
+# manual (Actions tab → Deploy → Run workflow): no push publishes.
 #
-# O que é do painel do Supabase, e não deste arquivo (ver README):
-# - API de dados exposta em `public` e `soren_read` (o `soren` fica de fora);
-# - Realtime com as tabelas do `soren` que o app assina;
-# - extensão `vector` no schema `extensions`;
-# - SAML (plano Pro) e as Redirect URLs do Auth em `https://soren.dev/**`.
+# What belongs to the Supabase dashboard, not to this file (see README):
+# - data API exposing `public` and `soren_read` (the `soren` stays out);
+# - Realtime on for the `soren` tables the app subscribes to;
+# - `vector` extension in the `extensions` schema;
+# - SAML (Pro plan) and the Auth Redirect URLs on `https://soren.dev/**`.
 project_id = "gllbvpxudusuluygmwvp"
