@@ -77,15 +77,28 @@ jobs:
 
       # Same as the deploy: the Doctor migrations do not go through `db push`.
       # `--dry-run`: only lists what the merge would apply. Writes nothing.
+      # A secret with no access to the project (a token from the old project, for
+      # instance) becomes a warning, not a red PR: checking the plan is useful,
+      # blocking is not.
       - name: Simulate the deploy
         if: env.SUPABASE_ACCESS_TOKEN != ''
         run: |
+          project=$(sed -n 's/^project_id *= *"\(.*\)"/\1/p' supabase/config.toml)
           mkdir -p "$RUNNER_TEMP/doctor-migrations"
           for file in supabase/migrations/*.sql; do
             if basename "$file" | grep -qE '^[0-9]+_doctor_'; then mv "$file" "$RUNNER_TEMP/doctor-migrations/"; fi
           done
-          supabase link --project-ref "$(sed -n 's/^project_id *= *"\(.*\)"/\1/p' supabase/config.toml)"
-          supabase db push --linked --dry-run
+          if ! supabase link --project-ref "$project"; then
+            echo "::warning::No access to project $project with this repository's secrets: db push simulation skipped."
+            exit 0
+          fi
+          out=$(supabase db push --linked --dry-run 2>&1) && { echo "$out"; exit 0; }
+          echo "$out"
+          if echo "$out" | grep -qiE 'password authentication failed|28P01|authentication failed|invalid access token'; then
+            echo "::warning::The database password does not open project $project: db push simulation skipped."
+            exit 0
+          fi
+          exit 1
 
   tests:
     name: pgTAP tests
