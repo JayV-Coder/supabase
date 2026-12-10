@@ -1,30 +1,21 @@
-# Publishes the migrations and the Edge Functions to the Supabase project, only
-# when someone triggers it from the Actions tab (Actions → Deploy → Run workflow).
+# Applies the migrations to the Soren Supabase project, only when someone
+# triggers it from the Actions tab (Actions → Deploy → Run workflow).
 #
-# DO NOT RUN THIS DEPLOY BEFORE THE BASELINE PR (#192) LANDS. On this branch
-# `config.toml` still points at the JayV project (`exvsozyemolrjbjetqww`), which
-# is in production and shared: running it applies this repository's migrations
-# there. The Soren project (`gllbvpxudusuluygmwvp`) is the team's dev/QA
-# environment, and it only becomes the target when #192 lands and changes
-# `config.toml`. This Deploy exists here only so the workflow stops firing on
-# its own.
+# It does not run on push: publishing to the database is a deliberate act. The
+# target project comes from `project_id` in `config.toml` and goes into the run
+# summary, so it can be checked before publishing.
 #
-# It does not run on push: with a push trigger, any merge into `main` published
-# to whichever project `config.toml` pointed at. Publishing is a deliberate act,
-# and the target project is printed in the run summary before anything is
-# applied.
-#
-# After #192 the target is dev/QA, not production. Production will be a separate
-# Supabase project, still to be created.
+# The target is the dev/QA project (`gllbvpxudusuluygmwvp`), the one the team
+# uses for tests, not production. Production will be a separate Supabase
+# project, still to be created.
 #
 # Needs two secrets in this repository (Settings → Secrets and variables →
 # Actions):
 #   SUPABASE_ACCESS_TOKEN  Supabase personal token (https://supabase.com/dashboard/account/tokens)
 #   SUPABASE_DB_PASSWORD   Postgres password of the project (Project Settings → Database)
 #
-# The project comes from `project_id` in `config.toml`. This repository is the
-# CLI's own `supabase/` folder, so the checkout goes into `supabase/` and the CLI
-# runs one level above.
+# This repository is the CLI's own `supabase/` folder, so the checkout goes into
+# `supabase/` and the CLI runs one level above.
 name: Deploy
 
 on:
@@ -33,15 +24,13 @@ on:
 permissions:
   contents: read
 
-# One deploy at a time, in the order of the triggers: cancelling midway would
-# leave a migration half applied.
 concurrency:
   group: supabase-deploy
   cancel-in-progress: false
 
 jobs:
   deploy:
-    name: Migrations and functions
+    name: Migrations
     runs-on: ubuntu-latest
     env:
       SUPABASE_CLI_VERSION: 2.119.0
@@ -52,8 +41,6 @@ jobs:
         with:
           path: supabase
 
-      # The target project goes into the run summary: whoever triggers it checks
-      # which project the CLI is about to touch.
       - name: Check the target project
         run: |
           project=$(sed -n 's/^project_id *= *"\(.*\)"/\1/p' supabase/config.toml)
@@ -70,20 +57,6 @@ jobs:
       - name: Link the project
         run: supabase link --project-ref "$(sed -n 's/^project_id *= *"\(.*\)"/\1/p' supabase/config.toml)"
 
-      # Database first: new functions can depend on the new schema.
-      # The Doctor migrations (`_doctor_` in the name) are applied by the
-      # jayv-doctor script and recorded in `doctor.schema_migrations`
-      # (ADR-0009): they stay out of `db push`, which must not try to recreate
-      # the `doctor` schema.
-      - name: Set the Doctor migrations aside
-        run: |
-          mkdir -p "$RUNNER_TEMP/doctor-migrations"
-          for file in supabase/migrations/*.sql; do
-            if basename "$file" | grep -qE '^[0-9]+_doctor_'; then mv "$file" "$RUNNER_TEMP/doctor-migrations/"; fi
-          done
-
+      # Migrations only: the product has no Edge Functions.
       - name: Apply migrations
         run: supabase db push --linked --yes
-
-      - name: Publish Edge Functions
-        run: supabase functions deploy --use-api --yes

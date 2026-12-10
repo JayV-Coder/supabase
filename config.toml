@@ -1,28 +1,16 @@
-# Só o que o projeto remoto precisa saber daqui: o vínculo e a função `jev`,
-# que confere o token sozinha (`auth.getClaims`) porque o projeto assina com
-# ES256 e o portão legado da plataforma só entende HS256.
-project_id = "exvsozyemolrjbjetqww"
-
-[functions.jev]
-verify_jwt = false
-
-# O pagamento confere o token sozinho, como o `jev`, e atende sem token a
-# volta do navegador (`?return=`), que só redireciona para o app.
-[functions.billing]
-verify_jwt = false
-
-# O Stripe não manda JWT: a função confere a assinatura do evento. (O
-# `stripe-webhook` é da integração do Stripe do painel do Supabase e não vem
-# deste repositório.)
-[functions.billing-webhook]
-verify_jwt = false
-
-# Os releases são públicos: o site, o atualizador do app e quem baixa um
-# instalador chegam sem sessão. A função só lê o repositório de releases.
-[functions.releases]
-verify_jwt = false
-
-# O catálogo dos mods é público, como os releases: o app e o site o leem sem
-# sessão. A função só lê o repositório de mods.
-[functions.mods]
-verify_jwt = false
+# Dev/QA Supabase project of Soren.
+#
+# This project is the environment the team uses for tests; it is not production.
+# Production will be a separate Supabase project (not created yet): moving there
+# is a change of the two secrets and of this `project_id`, with no file layout
+# difference.
+#
+# `project_id` is what `supabase link` and `db push` use. Deploy is
+# manual (Actions tab → Deploy → Run workflow): no push publishes.
+#
+# What belongs to the Supabase dashboard, not to this file (see README):
+# - data API exposing `public` and `soren_read` (the `soren` stays out);
+# - Realtime on for the `soren` tables the app subscribes to;
+# - `vector` extension in the `extensions` schema;
+# - SAML (Pro plan) and the Auth Redirect URLs on `https://soren.dev/**`.
+project_id = "gllbvpxudusuluygmwvp"
