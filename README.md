@@ -36,9 +36,10 @@ These settings belong to the hosted project and live in the Supabase dashboard,
 in the dev/QA project:
 
 - **Data API:** expose `public` and `soren_read`; do **not** expose `soren`.
-- **Realtime:** on for the `soren` tables the app subscribes to (`connectors`,
-  `incidents`, `diagnoses` and the others the migrations put in the
-  `supabase_realtime` publication).
+- **Realtime:** the feature has to be on in the project, but the table list lives in
+  code: the baseline puts `soren.incidents` in the `supabase_realtime`
+  publication where that publication exists, and that is the only table the site
+  listens to today. A new subscribed table needs a migration, not a click.
 - **`vector` extension** (pgvector) in the `extensions` schema, plus `pgcrypto`.
 - **Auth:** Redirect URLs on `https://soren.dev/**`, email templates on
   `soren.dev`, and the JWT hook pointing at `soren.custom_access_token_hook`.
