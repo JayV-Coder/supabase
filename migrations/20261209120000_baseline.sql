@@ -19976,3 +19976,29 @@ INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_typ
 
 
 
+--
+-- Realtime
+--
+-- The site subscribes to soren.incidents (LiveRefresh). Realtime checks the
+-- table's SELECT policy with the subscriber's JWT claims, and that is all
+-- soren.current_tenant_id() reads (auth.jwt() and the membership table), so no
+-- request header is involved and the tenant line holds on the socket too.
+--
+-- The publication belongs to the Supabase platform, not to this schema: on a
+-- bare Postgres (CI) it may not exist, so it is only touched where it does, and
+-- only when the table is not there yet.
+do $$
+begin
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime')
+     and not exists (
+       select 1
+       from pg_publication_tables
+       where pubname = 'supabase_realtime'
+         and schemaname = 'soren'
+         and tablename = 'incidents'
+     )
+  then
+    alter publication supabase_realtime add table soren.incidents;
+  end if;
+end
+$$;
