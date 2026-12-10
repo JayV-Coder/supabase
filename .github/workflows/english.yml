@@ -1,0 +1,39 @@
+# Everything in this repository is written in English, except the i18n
+# translations (pt-BR and en). The check is the team gate for that rule (#137),
+# and it is the same file the other two repositories use.
+#
+# It fails on Portuguese in comments, documentation, string literals,
+# identifiers and in file, folder or route names. A line can opt out with the
+# marker `english-ok`.
+#
+# It only looks at the lines a pull request adds, so the debt already in the tree
+# does not stop anyone. Historic records (ADR, backlog) and translation data are
+# skipped; their paths are still checked.
+name: English
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  english:
+    name: English check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The check diffs against the base branch, so it needs the history.
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # The base branch, not `origin/main`: a stacked PR checks only its own
+      # commits, not the whole branch it sits on.
+      - name: Check the lines this change adds
+        env:
+          BASE_REF: origin/${{ github.base_ref }}
+        run: node scripts/check-english.mjs

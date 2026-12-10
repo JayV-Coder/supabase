@@ -47,7 +47,7 @@ begin
   insert into soren.imports (id, tenant_id, integration_id, filename, size_bytes, sha256)
   values (import, t, integration, 'logs.ndjson', 10, repeat('b', 64));
   insert into soren.import_rejections (tenant_id, import_id, line_number, reason)
-  values (t, import, 1, 'JSON inválido');
+  values (t, import, 1, 'invalid JSON');
   insert into soren.executions (id, tenant_id, integration_id, first_event_at, last_event_at)
   values (execution, t, integration, '2026-11-02T14:00:00Z', '2026-11-02T14:00:30Z'),
          (merged, t, integration, '2026-11-02T14:00:00Z', '2026-11-02T14:00:30Z');
@@ -111,9 +111,9 @@ begin
   values (connector, t, integration, 'gcp', 'Cloud Logging');
   insert into soren.connector_syncs (tenant_id, connector_id) values (t, connector);
   insert into soren.notification_channels (tenant_id, type, name, config)
-  values (t, 'email', 'E-mail dos gestores', '{"audience": "managers"}');
+  values (t, 'email', 'Managers email', '{"audience": "managers"}');
   insert into soren.alert_rules (tenant_id, name, conditions)
-  values (t, 'Crítico em prd', '{"type": "incident", "min_severity": "critical"}');
+  values (t, 'Critical in prd', '{"type": "incident", "min_severity": "critical"}');
   insert into soren.push_subscriptions (tenant_id, user_id, endpoint, p256dh, auth)
   values (t, owner, 'https://push.test/' || t::text, repeat('p', 87), repeat('a', 22));
   insert into soren.alert_preferences (tenant_id, user_id, quiet_hours)
@@ -137,7 +137,7 @@ begin
   insert into soren.idempotency_keys (tenant_id, user_id, key, request_hash)
   values (t, owner, 'chave-' || t::text, repeat('d', 64));
   insert into soren.invitations (tenant_id, email, role, token_hash, invited_by)
-  values (t, 'novo-' || t::text || '@exemplo.test', 'viewer', md5(t::text || 'convite') || md5(t::text), owner);
+  values (t, 'new-' || t::text || '@example.test', 'viewer', md5(t::text || 'invite') || md5(t::text), owner);
   insert into soren.outbox_messages (tenant_id, topic, payload) values (t, 'rules.evaluate', '{}');
   insert into soren.audit_logs (tenant_id, actor_type, action) values (t, 'system', 'teste.isolamento');
   insert into soren.retention_policies (tenant_id, data_class, days) values (t, 'raw_logs', 15);
@@ -206,7 +206,7 @@ select plan((select count(*)::int * 4 * 5 + 2 from matrix_tables));
 
 select is(
   (select array_agg(name order by name) from matrix_tables where pg_temp.visible(name) = 'rows:0'),
-  null, 'a fixture põe dados de B em todas as tabelas de tenant'
+  null, 'the fixture puts B data in every tenant table'
 );
 select is(
   (select array_agg(name order by name) from matrix_tables

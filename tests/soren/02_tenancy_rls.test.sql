@@ -29,7 +29,7 @@ select is(
 
 -- Admin without verified MFA (aal1) cannot run an admin action.
 select tests.authenticate_as('00000000-0000-4000-8000-0000000a0001', '00000000-0000-4000-8000-00000000ac01', 'admin');
-update soren.tenants set segment = 'Sem MFA' where id = '00000000-0000-4000-8000-00000000ac01';
+update soren.tenants set segment = 'No MFA' where id = '00000000-0000-4000-8000-00000000ac01';
 select tests.clear_authentication();
 select is(
   (select segment from soren.tenants where id = '00000000-0000-4000-8000-00000000ac01'), null,

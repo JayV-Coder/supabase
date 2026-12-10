@@ -51,11 +51,11 @@ begin
     perform tests.authenticate_as(r.user_id, '00000000-0000-4000-8000-00000000ac01', r.role, r.aal);
     foreach bucket in array array['soren-raw-logs', 'soren-knowledge', 'soren-reports'] loop
       insert into storage_results values
-        (r.role, bucket || ': ler arquivo de B', (select count(*) = 0 from storage.objects
+        (r.role, bucket || ': read a B file', (select count(*) = 0 from storage.objects
           where bucket_id = bucket and name like '00000000-0000-4000-8000-00000000be01/%')),
         (r.role, bucket || ': subir na pasta de B', pg_temp.blocked(format(
           'insert into storage.objects (bucket_id, name) values (%L, %L)', bucket,
-          '00000000-0000-4000-8000-00000000be01/novo/arquivo.md')));
+          '00000000-0000-4000-8000-00000000be01/new/file.md')));
     end loop;
     -- Positive control: Owner and Analyst read their own Organization files (it is not deny-all).
     -- The Viewer reads only the technical Report (#32).
@@ -63,15 +63,15 @@ begin
       (r.role, 'reads its own Organization files', (select count(*) = case when r.role = 'viewer' then 1 else 3 end
         from storage.objects where name like '00000000-0000-4000-8000-00000000ac01/%'));
     insert into storage_results values
-      (r.role, 'soren-knowledge: apagar arquivo de B', pg_temp.blocked(
+      (r.role, 'soren-knowledge: delete a B file', pg_temp.blocked(
         'delete from storage.objects where bucket_id = ''soren-knowledge'''
         || ' and name like ''00000000-0000-4000-8000-00000000be01/%''')),
       -- The raw Logs bucket has no delete policy: only retention (platform) deletes.
-      (r.role, 'soren-raw-logs: ninguém apaga pelo cliente', pg_temp.blocked(
+      (r.role, 'soren-raw-logs: nobody deletes through the client', pg_temp.blocked(
         'delete from storage.objects where bucket_id = ''soren-raw-logs'''
         || ' and name like ''00000000-0000-4000-8000-00000000be01/%''')),
       -- Reports: only the worker uploads and only retention deletes.
-      (r.role, 'soren-reports: ninguém apaga pelo cliente', pg_temp.blocked(
+      (r.role, 'soren-reports: nobody deletes through the client', pg_temp.blocked(
         'delete from storage.objects where bucket_id = ''soren-reports'''
         || ' and name like ''00000000-0000-4000-8000-00000000be01/%'''));
     perform tests.clear_authentication();
@@ -98,7 +98,7 @@ order by role, check_name;
 
 select is(
   (select count(*)::int from storage.objects where name like '00000000-0000-4000-8000-00000000be01/%'),
-  3, 'os arquivos de B continuam lá'
+  3, 'the B files are still there'
 );
 select * from finish();
 rollback;
