@@ -78,14 +78,15 @@ node scripts/check-english.mjs --base origin/main     # against another base
 node scripts/check-english.mjs --all                  # the whole tree
 ```
 
-Two things are data, not code, and stay in Portuguese:
+Data, not code, stays in Portuguese without a marker:
 
 - the text the database returns to the user: `raise exception` messages,
   `COMMENT ON` descriptions and the seeded rows (the 12 rules). The API hands
   those straight to the site, which shows them;
 - fixture values inside a test.
 
-`--all` in this repository therefore always reports about 250 findings, all of
-them in the baseline. The gate in CI is the diff only, so the debt already there
-does not stop anyone; a line that must carry Portuguese text can opt out with the
-`english-ok` marker.
+In a migration the gate reads only the comments and the names, because what a
+migration inserts is data. `--all` in this repository therefore reports about 36
+findings, all of them comments that still have to be translated. The gate in CI
+is the diff only, so the debt already there does not stop anyone, and a line that
+must carry Portuguese prose can opt out with the `english-ok` marker.
